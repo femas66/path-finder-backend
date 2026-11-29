@@ -2850,6 +2850,16 @@
               }
             }
           },
+          "429": {
+            "description": "Rekomendasi sedang sibuk, coba lagi — slot inferensi ML sedang terpakai. Tidak ada antrean atau retry otomatis.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationErrorResponse"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Unable to retrieve story; Unable to retrieve catalog; Recommendation failed",
             "content": {
@@ -2871,7 +2881,7 @@
             }
           },
           "503": {
-            "description": "ML service unavailable — konfigurasi hilang/invalid, koneksi gagal, atau upstream non-200 selain 400/413 (termasuk busy dan auth internal).",
+            "description": "ML service unavailable — konfigurasi hilang/invalid, koneksi gagal, atau upstream non-200 selain 400/413/429 (termasuk auth internal).",
             "content": {
               "application/json": {
                 "schema": {

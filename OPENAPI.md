@@ -344,11 +344,12 @@ Status HTTP:
 - `413`: body publik/payload internal >1 MiB atau upstream 413.
 - `422`: `Catalog incompatible with ML contract` atau `Invalid recommendation input`
   (termasuk upstream 400).
+- `429`: `Rekomendasi sedang sibuk, coba lagi`; slot inferensi ML sedang terpakai. Tidak ada antrean atau retry otomatis.
 - `500`: DB story/katalog gagal atau kegagalan internal controller.
 - `502`: `Invalid ML response`; malformed, field hilang/asing, kontrak salah,
   gagal baca, atau respons >1 MiB.
 - `503`: `ML service unavailable`; konfigurasi invalid/hilang, koneksi gagal,
-  upstream non-200 selain 400/413, termasuk busy atau autentikasi internal gagal.
+  upstream non-200 selain 400/413/429, termasuk autentikasi internal gagal.
 - `504`: `ML service timed out`.
 
 Error dari recommendation controller menggunakan `success: false`, `message`

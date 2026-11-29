@@ -96,7 +96,7 @@ func TestMLServiceUpstreamErrors(t *testing.T) {
 	for _, tc := range []struct {
 		status, code int
 		message      string
-	}{{400, 422, "Invalid recommendation input"}, {413, 413, "Recommendation payload exceeds 1 MiB"}, {401, 503, "ML service unavailable"}, {403, 503, "ML service unavailable"}, {429, 503, "ML service unavailable"}, {500, 503, "ML service unavailable"}, {503, 503, "ML service unavailable"}} {
+	}{{400, 422, "Invalid recommendation input"}, {413, 413, "Recommendation payload exceeds 1 MiB"}, {401, 503, "ML service unavailable"}, {403, 503, "ML service unavailable"}, {429, 429, "Rekomendasi sedang sibuk, coba lagi"}, {500, 503, "ML service unavailable"}, {503, 503, "ML service unavailable"}} {
 		t.Run(http.StatusText(tc.status), func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(tc.status)

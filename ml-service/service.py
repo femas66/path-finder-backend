@@ -11,6 +11,7 @@ import socket
 import sys
 import threading
 from dataclasses import fields
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = Path(__file__).resolve().parents[2] / "pathfinder-ml"
@@ -37,6 +38,7 @@ def unique_object(pairs):
 def bounded(value, limit=2000):
     if not isinstance(value, str) or len(value) > limit:
         raise ValueError("text bound")
+    value.encode("utf-8")  # Reject unpaired surrogates before hashing or inference.
 
 
 def entity(cls, value):
@@ -99,6 +101,15 @@ class CheckedNer:
             raise
 
 
+class RequestEncoder:
+    def __init__(self, encoder):
+        self.encoder = encoder
+        self.query = lru_cache(maxsize=1)(encoder.encode)
+
+    def encode(self, text, *, is_query):
+        encode = self.query if is_query else self.encoder.encode
+        return encode(text, is_query=is_query)
+
 class State:
     def __init__(self, token, model=None):
         if not token or not token.isascii() or token.strip() != token:
@@ -106,19 +117,29 @@ class State:
         self.token = token.encode("ascii")
         self.model = model
         self.worker = threading.BoundedSemaphore(1)
-        self.catalog_hash = None
+        self.job_text_hashes = {}
         if model is not None:
             model.ner = CheckedNer(model.ner)
 
     def recommend(self, candidate, jobs):
-        # No public clear API: register_job_vectors only updates this ID-keyed dict.
-        digest = hashlib.sha256(json.dumps([j.to_dict() for j in jobs], sort_keys=True,
-                                           ensure_ascii=True).encode()).digest()
-        if digest != self.catalog_hash:
-            self.model.matcher._job_vectors.clear()
-            self.catalog_hash = digest
+        matcher = self.model.matcher
+        hashes = {job.job_id: hashlib.sha256(matcher._build_job_text(job).encode()).digest()
+                  for job in jobs}
+        # ponytail: process-local cache for the current catalog; use versioned storage if cold starts become costly.
+        for job_id in list(matcher._job_vectors):
+            if job_id not in hashes or hashes[job_id] != self.job_text_hashes.get(job_id):
+                del matcher._job_vectors[job_id]
+        self.job_text_hashes = hashes
         self.model.ner.failed = False
-        result = self.model.recommend(candidate, jobs)
+        encoder = matcher.embedder
+        # The inference semaphore also protects this request-local encoder swap.
+        request_encoder = RequestEncoder(encoder)
+        matcher.embedder = request_encoder
+        try:
+            result = self.model.recommend(candidate, jobs)
+        finally:
+            matcher.embedder = encoder
+            request_encoder.query.cache_clear()
         if self.model.ner.failed:
             raise RuntimeError("NER failure")
         if not isinstance(result, RecommendationResponse):
@@ -233,12 +254,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.error(400, "bad_request", "Invalid recommendation request")
             try:
                 result = state.recommend(candidate, jobs)
-                self.reply(200, result)
             except Exception:
                 print("inference_failed", file=sys.stderr)
-                self.error(500, "inference_failed", "Inference failed")
+                return self.error(500, "inference_failed", "Inference failed")
         finally:
             state.worker.release()
+        self.reply(200, result)
 
 
 def main():

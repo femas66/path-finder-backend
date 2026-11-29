@@ -213,7 +213,7 @@ func TestRecommendationIntegrationServiceFailures(t *testing.T) {
 		name           string
 		upstream, code int
 		message        string
-	}{{"missing_config", 0, 503, "ML service unavailable"}, {"bad_input", 400, 422, "Invalid recommendation input"}, {"busy", 429, 503, "ML service unavailable"}, {"internal_auth", 401, 503, "ML service unavailable"}, {"unavailable", 503, 503, "ML service unavailable"}, {"timeout", -1, 504, "ML service timed out"}, {"malformed", 200, 502, "Invalid ML response"}} {
+	}{{"missing_config", 0, 503, "ML service unavailable"}, {"bad_input", 400, 422, "Invalid recommendation input"}, {"busy", 429, 429, "Rekomendasi sedang sibuk, coba lagi"}, {"internal_auth", 401, 503, "ML service unavailable"}, {"unavailable", 503, 503, "ML service unavailable"}, {"timeout", -1, 504, "ML service timed out"}, {"malformed", 200, 502, "Invalid ML response"}} {
 		t.Run(tc.name, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				calls.Add(1)

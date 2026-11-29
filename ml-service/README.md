@@ -10,7 +10,7 @@ From `pathfinder-be/ml-service/`:
 ```sh
 export ML_SERVICE_TOKEN='replace-with-a-long-random-internal-secret'
 export ML_TRAINING_DIR='../../pathfinder-ml/models/ranking/reviewed-development-v1'
-export ML_NER_MODEL_DIR='../../pathfinder-ml/models/ner/wandi-inference-v3/final'
+export ML_NER_MODEL_DIR='../../pathfinder-ml/models/ner/indobert/final'
 ../../pathfinder-ml/.venv/bin/python service.py
 ```
 
@@ -122,10 +122,14 @@ ThreadingHTTPServer, so readiness is not blocked by inference. Socket timeout 30
 HTTP connections close after each response. A sender streaming an oversized body
 may see connection reset after early rejection; do not retry automatically.
 
-Matcher has no public cache-clear method (`register_job_vectors` only updates).
-Under the single worker, SHA-256 of the complete serialized catalog invalidates
-`matcher._job_vectors` on any content/order change, including same-ID edits and
-removed jobs. Model remains loaded. NER adapter records actual exceptions/non-ok
+Under the single worker, each job ID keeps its embedding while the SHA-256 of
+its encoder input text is unchanged. A job text edit invalidates only that job;
+added jobs are encoded on demand. Reordering or URL-only edits keep cached
+vectors. Removed jobs are evicted. The in-memory cache is bounded by the current
+catalog (max 200 jobs) and starts cold after a process restart. The scorer still
+processes the full catalog. The candidate embedding is reused only within one
+request; the single-entry cache is cleared in `finally`, even on failure.
+NER adapter records actual exceptions/non-ok
 outputs so upstream swallowed failures become 500 instead of fabricated success.
 Legitimate no-entity extraction remains valid. Existing ML score/status semantics
 otherwise preserved.
@@ -136,6 +140,10 @@ otherwise preserved.
 ../../pathfinder-ml/.venv/bin/python -m unittest -v test_service.py
 # Same training/NER environment as launch; ephemeral loopback HTTP server:
 ../../pathfinder-ml/.venv/bin/python smoke_service.py
+# No-CV fixture: time 200 jobs and count actual encoder calls.
+../../pathfinder-ml/.venv/bin/python smoke_service.py --catalog-200
+# Compare NER and request latency on the same warm catalog, with/without a long CV.
+../../pathfinder-ml/.venv/bin/python smoke_service.py --cv
 # From pathfinder-be/: isolated PostgreSQL integration + real mitra catalog smoke
 ../pathfinder-ml/.venv/bin/python ml-service/smoke_backend.py
 ```
@@ -147,4 +155,10 @@ relevance benchmark. Backend smoke creates jobs through authenticated
 closes one through PATCH, then checks real Top-3 and null scores for a no-skill
 profile. Runs recommendation integration tests against the same disposable
 PostgreSQL cluster first. Requires `initdb` and `pg_ctl` on PATH.
+The CV benchmark sends 99,974 synthetic characters to the internal service
+without truncation and asserts that NER recognizes SQL at the end. It does not
+exercise the public Go route, which currently sends `cv_text: null`. The Go HTTP
+client defaults to 60 seconds (`ML_REQUEST_TIMEOUT_SECONDS`, range 1–120);
+verify the deployed value and gateway deadline before enabling CV on that route.
+The ML socket's 30-second inactivity timeout does not bound inference compute.
 Sibling source/contracts remain unchanged.
