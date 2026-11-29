@@ -18,7 +18,8 @@ def payload():
 class HTTPTests(unittest.TestCase):
     def setUp(self):
         self.model = SimpleNamespace(ner=SimpleNamespace(extract=Mock(return_value=NerOutput(status="ok"))),
-                                     matcher=SimpleNamespace(_job_vectors={}), recommend=Mock())
+                                     matcher=SimpleNamespace(_job_vectors={}, _build_job_text=lambda job: job.description,
+                                                                                                  embedder=SimpleNamespace(encode=Mock())), recommend=Mock())
         def recommend(candidate, jobs):
             if candidate.narrative_valid:
                 self.state.model.ner.extract(candidate.narrative, candidate.cv_text)
@@ -80,7 +81,8 @@ class HTTPTests(unittest.TestCase):
     def test_validation(self):
         variants = []
         for change in ({"extra": 1}, {"narrative": "x" * 2001}, {"cv_text": "x" * 100001},
-                       {"manual_profile": {"bad": []}}, {"student_id": 3}, {"narrative": "x" * 50}):
+                       {"manual_profile": {"bad": []}}, {"student_id": 3}, {"narrative": "x" * 50},
+                                              {"narrative": "\ud800"}):
             data = payload()
             data["candidate"].update(change)
             variants.append(data)
@@ -118,18 +120,54 @@ class HTTPTests(unittest.TestCase):
         job = dict(job_id="j1", title="Python Intern", category="Backend Developer Intern",
                    source="LinkedIn", source_url="https://example.test/j1", collected_at="2026-11-26")
         data = payload()
-        data["jobs"] = [job]
-        self.request(data)
+        other = dict(job, job_id="j2")
+        data["jobs"] = [job, other]
+        self.assertEqual(self.request(data)[0], 200)
         cache = self.model.matcher._job_vectors
-        cache["j1"] = [1]
-        self.request(data)
-        self.assertEqual(cache, {"j1": [1]})
+        cache.update(j1=[1], j2=[2])
+        data["jobs"] = [other, job]
+        job["source_url"] = "https://example.test/updated"
+        self.assertEqual(self.request(data)[0], 200)
+        self.assertEqual(cache, {"j1": [1], "j2": [2]})
         job["description"] = "Updated catalog content"
-        self.request(data)
+        data["jobs"].append(dict(other, job_id="j3"))
+        self.assertEqual(self.request(data)[0], 200)
+        self.assertEqual(cache, {"j2": [2]})
+        data["jobs"] = [other]
+        cache.update(j1=[3], j3=[4])
+        self.assertEqual(self.request(data)[0], 200)
+        self.assertEqual(cache, {"j2": [2]})
+        self.assertEqual(self.request(payload())[0], 200)
         self.assertEqual(cache, {})
-        cache["j1"] = [2]
-        self.request(payload())
-        self.assertEqual(cache, {})
+
+    def test_candidate_embedding_is_request_local(self):
+        encoder = self.model.matcher.embedder
+        recommend = self.model.recommend.side_effect
+
+        def repeated_queries(candidate, jobs):
+            scoped = self.model.matcher.embedder
+            for _ in range(200):
+                scoped.encode("same candidate text", is_query=True)
+            return recommend(candidate, jobs)
+
+        self.model.recommend.side_effect = repeated_queries
+        for expected in (1, 2):
+            self.assertEqual(self.request(payload())[0], 200)
+            self.assertEqual(encoder.encode.call_count, expected)
+            self.assertIs(self.model.matcher.embedder, encoder)
+
+        failed_encoders = []
+
+        def fail_after_encoding(candidate, jobs):
+            scoped = self.model.matcher.embedder
+            scoped.encode("same candidate text", is_query=True)
+            failed_encoders.append(scoped)
+            raise RuntimeError("test failure")
+
+        self.model.recommend.side_effect = fail_after_encoding
+        self.assertEqual(self.request(payload())[0], 500)
+        self.assertIs(self.model.matcher.embedder, encoder)
+        self.assertEqual(failed_encoders[0].query.cache_info().currsize, 0)
 
     def test_swallowed_ner_failure(self):
         self.model.ner.inner.extract.side_effect = RuntimeError("private text")

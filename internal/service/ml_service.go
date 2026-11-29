@@ -94,7 +94,8 @@ func (s *MLService) Recommend(ctx context.Context, input *model.MLRecommendation
 			return nil, fiber.NewError(422, "Invalid recommendation input")
 		case 413:
 			return nil, fiber.NewError(413, "Recommendation payload exceeds 1 MiB")
-		// Busy and internal authentication failures both expose only service unavailability.
+		case http.StatusTooManyRequests:
+			return nil, fiber.NewError(fiber.StatusTooManyRequests, "Rekomendasi sedang sibuk, coba lagi")
 		default:
 			return nil, fiber.NewError(503, "ML service unavailable")
 		}

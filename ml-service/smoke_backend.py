@@ -22,7 +22,7 @@ def main():
     root = Path(__file__).resolve().parents[1]
     ml = root.parent / "pathfinder-ml"
     os.environ.setdefault("ML_TRAINING_DIR", str(ml / "models/ranking/reviewed-development-v1"))
-    os.environ.setdefault("ML_NER_MODEL_DIR", str(ml / "models/ner/wandi-inference-v3/final"))
+    os.environ.setdefault("ML_NER_MODEL_DIR", str(ml / "models/ner/indobert/final"))
     os.environ["ML_THREADS"] = "1"
     logging.disable(logging.CRITICAL)
     # Factory loads actual pinned local artifacts; failure aborts, never mocks.
