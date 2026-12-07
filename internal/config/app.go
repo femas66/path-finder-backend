@@ -32,6 +32,7 @@ func Bootstrap(config *BootstrapConfig) {
 		&entity.Story{},
 		&entity.Job{},
 		&entity.Application{},
+		&entity.MitraInvitation{},
 	); err != nil {
 		config.Log.Fatalf("Failed to auto migrate database: %v", err)
 	}
@@ -51,6 +52,7 @@ func Bootstrap(config *BootstrapConfig) {
 	storyRepository := repository.NewStoryRepository(config.Log)
 	jobRepository := repository.NewJobRepository(config.Log)
 	applicationRepository := repository.NewApplicationRepository(config.Log)
+	mitraInvitationRepository := repository.NewMitraInvitationRepository(config.Log)
 
 	// Setup services
 	mailService := service.NewMailService(config.Config, config.Log)
@@ -75,6 +77,7 @@ func Bootstrap(config *BootstrapConfig) {
 
 	jobUseCase := usecase.NewJobUseCase(config.DB, config.Log, config.Validate, jobRepository)
 	applicationUseCase := usecase.NewApplicationUseCase(config.DB, config.Log, config.Validate, applicationRepository, jobRepository, userRepository)
+	mitraInvitationUseCase := usecase.NewMitraInvitationUseCase(config.DB, config.Log, config.Validate, config.Config, mitraInvitationRepository, userRepository)
 
 	// Setup controllers
 	userController := http.NewUserController(userUseCase, config.Log)
@@ -83,6 +86,7 @@ func Bootstrap(config *BootstrapConfig) {
 	storyController := http.NewStoryController(storyUseCase, config.Log)
 	jobController := http.NewJobController(jobUseCase, config.Log)
 	applicationController := http.NewApplicationController(applicationUseCase, config.Log)
+	mitraInvitationController := http.NewMitraInvitationController(mitraInvitationUseCase, config.Log)
 
 	// Setup middleware
 	authMiddleware := middleware.NewAuth(config.Config)
@@ -92,18 +96,19 @@ func Bootstrap(config *BootstrapConfig) {
 
 	// Setup routes
 	routeConfig := route.RouteConfig{
-		App:                      config.App,
-		UserController:           userController,
-		AdminMahasiswaController: adminMahasiswaController,
-		HajiCodingController:     hajiCodingController,
-		StoryController:          storyController,
-		JobController:            jobController,
-		ApplicationController:    applicationController,
-		RecommendationController: recommendationController,
-		AuthMiddleware:           authMiddleware,
-		AdminMiddleware:          adminMiddleware,
-		MitraMiddleware:          mitraMiddleware,
-		MahasiswaMiddleware:      mahasiswaMiddleware,
+		App:                       config.App,
+		UserController:            userController,
+		AdminMahasiswaController:  adminMahasiswaController,
+		HajiCodingController:      hajiCodingController,
+		StoryController:           storyController,
+		JobController:             jobController,
+		ApplicationController:     applicationController,
+		RecommendationController:  recommendationController,
+		MitraInvitationController: mitraInvitationController,
+		AuthMiddleware:            authMiddleware,
+		AdminMiddleware:           adminMiddleware,
+		MitraMiddleware:           mitraMiddleware,
+		MahasiswaMiddleware:       mahasiswaMiddleware,
 	}
 	routeConfig.Setup()
 }
