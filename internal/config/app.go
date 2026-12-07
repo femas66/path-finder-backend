@@ -53,6 +53,7 @@ func Bootstrap(config *BootstrapConfig) {
 	jobRepository := repository.NewJobRepository(config.Log)
 	applicationRepository := repository.NewApplicationRepository(config.Log)
 	mitraInvitationRepository := repository.NewMitraInvitationRepository(config.Log)
+	adminStatisticsRepository := repository.NewAdminStatisticsRepository(config.Log)
 
 	// Setup services
 	mailService := service.NewMailService(config.Config, config.Log)
@@ -78,6 +79,7 @@ func Bootstrap(config *BootstrapConfig) {
 	jobUseCase := usecase.NewJobUseCase(config.DB, config.Log, config.Validate, jobRepository)
 	applicationUseCase := usecase.NewApplicationUseCase(config.DB, config.Log, config.Validate, applicationRepository, jobRepository, userRepository)
 	mitraInvitationUseCase := usecase.NewMitraInvitationUseCase(config.DB, config.Log, config.Validate, config.Config, mitraInvitationRepository, userRepository)
+	adminStatisticsUseCase := usecase.NewAdminStatisticsUseCase(config.DB, config.Log, adminStatisticsRepository)
 
 	// Setup controllers
 	userController := http.NewUserController(userUseCase, config.Log)
@@ -87,6 +89,7 @@ func Bootstrap(config *BootstrapConfig) {
 	jobController := http.NewJobController(jobUseCase, config.Log)
 	applicationController := http.NewApplicationController(applicationUseCase, config.Log)
 	mitraInvitationController := http.NewMitraInvitationController(mitraInvitationUseCase, config.Log)
+	adminStatisticsController := http.NewAdminStatisticsController(adminStatisticsUseCase, config.Log)
 
 	// Setup middleware
 	authMiddleware := middleware.NewAuth(config.Config)
@@ -105,6 +108,7 @@ func Bootstrap(config *BootstrapConfig) {
 		ApplicationController:     applicationController,
 		RecommendationController:  recommendationController,
 		MitraInvitationController: mitraInvitationController,
+		AdminStatisticsController: adminStatisticsController,
 		AuthMiddleware:            authMiddleware,
 		AdminMiddleware:           adminMiddleware,
 		MitraMiddleware:           mitraMiddleware,

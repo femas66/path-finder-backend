@@ -20,6 +20,7 @@ type RouteConfig struct {
 	ApplicationController     *http.ApplicationController
 	RecommendationController  *http.RecommendationController
 	MitraInvitationController *http.MitraInvitationController
+	AdminStatisticsController *http.AdminStatisticsController
 	AuthMiddleware            fiber.Handler
 	AdminMiddleware           fiber.Handler
 	MitraMiddleware           fiber.Handler
@@ -65,6 +66,9 @@ func (c *RouteConfig) SetupAuthRoute() {
 		c.App.Post("/api/admin/mitra-invitations", c.AuthMiddleware, c.AdminMiddleware, c.MitraInvitationController.Create)
 		c.App.Get("/api/admin/mitra-invitations", c.AuthMiddleware, c.AdminMiddleware, c.MitraInvitationController.List)
 		c.App.Patch("/api/admin/mitra-invitations/:id/revoke", c.AuthMiddleware, c.AdminMiddleware, c.MitraInvitationController.Revoke)
+	}
+	if c.AdminStatisticsController != nil && c.AuthMiddleware != nil && c.AdminMiddleware != nil {
+		c.App.Get("/api/admin/statistics", c.AuthMiddleware, c.AdminMiddleware, c.AdminStatisticsController.Get)
 	}
 	if c.RecommendationController != nil && c.AuthMiddleware != nil && c.MahasiswaMiddleware != nil {
 		c.App.Post("/api/recommendations", c.AuthMiddleware, c.MahasiswaMiddleware, c.RecommendationController.Recommend)
