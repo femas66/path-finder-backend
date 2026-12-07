@@ -16,7 +16,6 @@ import (
 
 	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v3"
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/sirupsen/logrus"
@@ -62,6 +61,10 @@ func NewUserUseCase(
 }
 
 func (u *UserUseCase) Register(ctx context.Context, request *model.RegisterUserRequest) (*model.UserResponse, error) {
+	if request != nil && request.Role == entity.RoleMitra {
+		return nil, fiber.NewError(fiber.StatusBadRequest, "pendaftaran mitra hanya dapat dilakukan menggunakan kode undangan")
+	}
+
 	if err := u.Validate.Struct(request); err != nil {
 		u.Log.Warnf("Invalid register request: %v", err)
 		return nil, fiber.NewError(fiber.StatusBadRequest, err.Error())
@@ -73,12 +76,10 @@ func (u *UserUseCase) Register(ctx context.Context, request *model.RegisterUserR
 
 	role := entity.RoleMahasiswa
 	if request.Role != "" {
-		switch request.Role {
-		case entity.RoleMitra, entity.RoleMahasiswa:
-			role = request.Role
-		default:
+		if request.Role != entity.RoleMahasiswa {
 			return nil, fiber.NewError(fiber.StatusBadRequest, "role tidak diizinkan untuk registrasi publik")
 		}
+		role = request.Role
 	}
 
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
@@ -136,14 +137,13 @@ func (u *UserUseCase) Login(ctx context.Context, request *model.LoginUserRequest
 		return nil, fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
 
-	secret, err := authconfig.JWTSecret(u.Viper)
-	if err != nil {
+	if _, err := authconfig.JWTSecret(u.Viper); err != nil {
 		u.Log.Error(err)
 		return nil, fiber.NewError(fiber.StatusInternalServerError, "konfigurasi autentikasi tidak tersedia")
 	}
 
 	user := new(entity.User)
-	err = u.UserRepository.FindByEmail(u.DB.WithContext(ctx), user, request.Email)
+	err := u.UserRepository.FindByEmail(u.DB.WithContext(ctx), user, request.Email)
 	if err != nil {
 		u.Log.Warnf("User not found for email %s: %v", request.Email, err)
 		return nil, fiber.NewError(fiber.StatusUnauthorized, "email atau password salah")
@@ -155,23 +155,12 @@ func (u *UserUseCase) Login(ctx context.Context, request *model.LoginUserRequest
 		return nil, fiber.NewError(fiber.StatusUnauthorized, "email atau password salah")
 	}
 
-	expireSeconds := u.Viper.GetInt("jwt.expire")
-	if expireSeconds <= 0 {
-		expireSeconds = 86400
-	}
-
-	claims := jwt.MapClaims{
-		"user_id": user.ID,
-		"name":    user.Name,
-		"email":   user.Email,
-		"role":    user.Role,
-		"exp":     time.Now().Add(time.Duration(expireSeconds) * time.Second).Unix(),
-		"iat":     time.Now().Unix(),
-	}
-
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	tokenString, err := token.SignedString([]byte(secret))
+	tokenString, err := authconfig.GenerateToken(u.Viper, user)
 	if err != nil {
+		if errors.Is(err, authconfig.ErrMissingJWTSecret) {
+			u.Log.Error(err)
+			return nil, fiber.NewError(fiber.StatusInternalServerError, "konfigurasi autentikasi tidak tersedia")
+		}
 		u.Log.Warnf("Failed to generate JWT token: %v", err)
 		return nil, fiber.NewError(fiber.StatusInternalServerError, "gagal membuat token autentikasi")
 	}
