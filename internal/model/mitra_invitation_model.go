@@ -28,7 +28,7 @@ type MitraInvitationResponse struct {
 }
 
 type VerifyMitraInvitationRequest struct {
-	Code string `json:"code" validate:"required,len=6,numeric"`
+	Code string `json:"code" validate:"required,len=6,number"`
 }
 
 type VerifyMitraInvitationResponse struct {
@@ -39,7 +39,7 @@ type VerifyMitraInvitationResponse struct {
 }
 
 type ClaimMitraInvitationRequest struct {
-	Code            string `json:"code" validate:"required,len=6,numeric"`
+	Code            string `json:"code" validate:"required,len=6,number"`
 	Email           string `json:"email" validate:"required,email,max=100"`
 	Password        string `json:"password" validate:"required,min=6,max=100"`
 	ConfirmPassword string `json:"confirm_password" validate:"required,eqfield=Password"`

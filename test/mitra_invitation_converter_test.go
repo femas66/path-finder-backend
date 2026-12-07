@@ -132,9 +132,23 @@ func TestMitraInvitationConverter(t *testing.T) {
 		assert.NoError(t, validate.Struct(&model.VerifyMitraInvitationRequest{Code: "048291"}))
 		assert.Error(t, validate.Struct(&model.VerifyMitraInvitationRequest{Code: "12345"}))
 		assert.Error(t, validate.Struct(&model.VerifyMitraInvitationRequest{Code: "12ab56"}))
+		assert.Error(t, validate.Struct(&model.VerifyMitraInvitationRequest{Code: "-12345"}))
+		assert.Error(t, validate.Struct(&model.VerifyMitraInvitationRequest{Code: "12.345"}))
 
 		assert.NoError(t, validate.Struct(&model.ClaimMitraInvitationRequest{
 			Code:            "048291",
+			Email:           "hr@mitra.co.id",
+			Password:        "secret123",
+			ConfirmPassword: "secret123",
+		}))
+		assert.Error(t, validate.Struct(&model.ClaimMitraInvitationRequest{
+			Code:            "-12345",
+			Email:           "hr@mitra.co.id",
+			Password:        "secret123",
+			ConfirmPassword: "secret123",
+		}))
+		assert.Error(t, validate.Struct(&model.ClaimMitraInvitationRequest{
+			Code:            "12.345",
 			Email:           "hr@mitra.co.id",
 			Password:        "secret123",
 			ConfirmPassword: "secret123",
