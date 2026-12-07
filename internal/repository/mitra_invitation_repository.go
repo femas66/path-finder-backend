@@ -2,6 +2,7 @@ package repository
 
 import (
 	"errors"
+	"math"
 	"strings"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 var (
 	ErrInvitationNotConsumable = errors.New("invitation is not consumable")
 	ErrInvitationNotRevocable  = errors.New("invitation is not revocable")
+	ErrPageTooLarge            = errors.New("page terlalu besar")
 )
 
 type MitraInvitationRepository struct {
@@ -73,6 +75,10 @@ func (r *MitraInvitationRepository) List(db *gorm.DB, invitations *[]entity.Mitr
 		if size > 100 {
 			size = 100
 		}
+	}
+
+	if page > 100000 || page-1 > math.MaxInt/size {
+		return 0, ErrPageTooLarge
 	}
 
 	var total int64

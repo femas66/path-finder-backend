@@ -852,7 +852,7 @@
         "x-roles": [
           "mitra"
         ],
-        "description": "Hanya role mitra. Middleware role tidak peka huruf besar/kecil. Profil pengguna dari database. PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas atau validasi format URL.",
+        "description": "Hanya role mitra. Middleware role tidak peka huruf besar/kecil. Profil pengguna dari database. PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas; validasi format URL http_url (http/https) berlaku pada website, profile_picture, dan foto_profile.",
         "requestBody": {
           "required": true,
           "content": {
@@ -905,7 +905,7 @@
         "x-roles": [
           "mitra"
         ],
-        "description": "Hanya role mitra. Middleware role tidak peka huruf besar/kecil. Profil pengguna dari database. PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas atau validasi format URL.",
+        "description": "Hanya role mitra. Middleware role tidak peka huruf besar/kecil. Profil pengguna dari database. PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas; validasi format URL http_url (http/https) berlaku pada website, profile_picture, dan foto_profile.",
         "requestBody": {
           "required": true,
           "content": {
@@ -997,7 +997,7 @@
         "x-roles": [
           "mitra"
         ],
-        "description": "Hanya role mitra. Middleware role tidak peka huruf besar/kecil. Alias /api/mitra/profile; perusahaan bukan role terpisah. PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas atau validasi format URL.",
+        "description": "Hanya role mitra. Middleware role tidak peka huruf besar/kecil. Alias /api/mitra/profile; perusahaan bukan role terpisah. PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas; validasi format URL http_url (http/https) berlaku pada website, profile_picture, dan foto_profile.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1050,7 +1050,7 @@
         "x-roles": [
           "mitra"
         ],
-        "description": "Hanya role mitra. Middleware role tidak peka huruf besar/kecil. Alias /api/mitra/profile; perusahaan bukan role terpisah. PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas atau validasi format URL.",
+        "description": "Hanya role mitra. Middleware role tidak peka huruf besar/kecil. Alias /api/mitra/profile; perusahaan bukan role terpisah. PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas; validasi format URL http_url (http/https) berlaku pada website, profile_picture, dan foto_profile.",
         "requestBody": {
           "required": true,
           "content": {
@@ -3247,16 +3247,6 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Data tidak ditemukan",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       }
@@ -3299,15 +3289,8 @@
               }
             }
           },
-          "404": {
-            "description": "Data tidak ditemukan",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+          "409": {
+            "$ref": "#/components/responses/409"
           }
         }
       }
@@ -3919,7 +3902,7 @@
             "description": "Alias untuk profile_picture."
           }
         },
-        "description": "PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas atau validasi format URL. Prioritas nilai nonkosong: nama_mitra, nama_perusahaan, name; lokasi mengalahkan location; foto_profile mengalahkan profile_picture."
+        "description": "PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas; validasi format URL http_url (http/https) berlaku pada website, profile_picture, dan foto_profile. Prioritas nilai nonkosong: nama_mitra, nama_perusahaan, name; lokasi mengalahkan location; foto_profile mengalahkan profile_picture."
       },
       "UpdateCompanyProfileRequest": {
         "allOf": [
@@ -5392,7 +5375,7 @@
             "description": "Alias untuk profile_picture."
           }
         },
-        "description": "Onboarding profil mitra. Wajib mengisi nama perusahaan (name/nama_mitra/nama_perusahaan), alamat (address/alamat), dan bidang industri (industry/bidang_industri) baik dari request maupun data tersimpan."
+        "description": "Onboarding profil mitra. Wajib mengisi nama perusahaan (name/nama_mitra/nama_perusahaan), alamat (address/alamat), dan bidang industri (industry/bidang_industri) pada request payload."
       },
       "CreateMitraInvitationRequest": {
         "type": "object",
@@ -5473,7 +5456,10 @@
         "type": "object",
         "properties": {
           "success": {
-            "type": "boolean"
+            "type": "boolean",
+            "enum": [
+              true
+            ]
           },
           "message": {
             "type": "string"
@@ -5492,7 +5478,10 @@
         "type": "object",
         "properties": {
           "success": {
-            "type": "boolean"
+            "type": "boolean",
+            "enum": [
+              true
+            ]
           },
           "message": {
             "type": "string"
@@ -5555,7 +5544,10 @@
         "type": "object",
         "properties": {
           "success": {
-            "type": "boolean"
+            "type": "boolean",
+            "enum": [
+              true
+            ]
           },
           "message": {
             "type": "string"
@@ -5617,7 +5609,7 @@
           },
           "next_step": {
             "type": "string",
-            "example": "mitra_onboarding"
+            "example": "onboarding_profile"
           }
         },
         "required": [
@@ -5630,7 +5622,10 @@
         "type": "object",
         "properties": {
           "success": {
-            "type": "boolean"
+            "type": "boolean",
+            "enum": [
+              true
+            ]
           },
           "message": {
             "type": "string"
@@ -5912,7 +5907,10 @@
         "type": "object",
         "properties": {
           "success": {
-            "type": "boolean"
+            "type": "boolean",
+            "enum": [
+              true
+            ]
           },
           "message": {
             "type": "string"

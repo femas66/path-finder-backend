@@ -19,6 +19,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
+	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -459,5 +460,48 @@ func TestMitraInvitationUseCase(t *testing.T) {
 		var createdUsersCount int64
 		require.NoError(t, db.Model(&entity.User{}).Where("email LIKE ?", "concurrent-mitra-%@example.com").Count(&createdUsersCount).Error)
 		assert.Equal(t, int64(1), createdUsersCount)
+	})
+
+	t.Run("List rejects oversized page with 400", func(t *testing.T) {
+		_, _, err := uc.List(ctx, &model.ListMitraInvitationRequest{
+			Page: 100001,
+			Size: 10,
+		})
+		assertFiberError(t, err, fiber.StatusBadRequest, "page terlalu besar")
+	})
+
+	t.Run("Claim fails fast on missing jwt.secret without consuming invitation or creating user", func(t *testing.T) {
+		db.Exec("DELETE FROM mitra_invitations")
+
+		inv := &entity.MitraInvitation{
+			ID:        uuid.NewString(),
+			Code:      "600001",
+			Note:      "PT No Secret",
+			Status:    entity.InvitationStatusActive,
+			CreatedBy: &adminID,
+			ExpiredAt: time.Now().Add(24 * time.Hour),
+		}
+		require.NoError(t, db.Create(inv).Error)
+
+		emptyViper := viper.New()
+		ucNoJWT := usecase.NewMitraInvitationUseCase(db, log, validate, emptyViper, invRepo, userRepo)
+
+		_, err := ucNoJWT.Claim(ctx, &model.ClaimMitraInvitationRequest{
+			Code:            "600001",
+			Email:           "no-secret-mitra@example.com",
+			Password:        "secret123",
+			ConfirmPassword: "secret123",
+		})
+		assertFiberError(t, err, fiber.StatusInternalServerError, "konfigurasi autentikasi tidak tersedia")
+
+		var unchanged entity.MitraInvitation
+		require.NoError(t, db.Where("id = ?", inv.ID).Take(&unchanged).Error)
+		assert.Equal(t, entity.InvitationStatusActive, unchanged.Status)
+		assert.Nil(t, unchanged.UsedBy)
+		assert.Nil(t, unchanged.UsedAt)
+
+		var userCount int64
+		require.NoError(t, db.Model(&entity.User{}).Where("email = ?", "no-secret-mitra@example.com").Count(&userCount).Error)
+		assert.Equal(t, int64(0), userCount)
 	})
 }

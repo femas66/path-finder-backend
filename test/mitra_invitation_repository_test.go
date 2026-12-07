@@ -379,4 +379,14 @@ func TestMitraInvitationRepository(t *testing.T) {
 		assert.ErrorIs(t, repo.Revoke(db, usedInv.ID, now), repository.ErrInvitationNotRevocable)
 		assert.ErrorIs(t, repo.Revoke(db, "non-existent", now), repository.ErrInvitationNotRevocable)
 	})
+
+	t.Run("List Rejects Oversized Page", func(t *testing.T) {
+		var list []entity.MitraInvitation
+		_, err := repo.List(db, &list, &model.ListMitraInvitationRequest{
+			Page: 100001,
+			Size: 10,
+		}, now)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "page terlalu besar")
+	})
 }

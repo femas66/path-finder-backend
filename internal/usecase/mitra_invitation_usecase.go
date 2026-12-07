@@ -185,6 +185,9 @@ func (u *MitraInvitationUseCase) List(ctx context.Context, req *model.ListMitraI
 	var invitations []entity.MitraInvitation
 	total, err := u.InvitationRepo.List(u.DB.WithContext(ctx), &invitations, req, now)
 	if err != nil {
+		if errors.Is(err, repository.ErrPageTooLarge) {
+			return nil, nil, fiber.NewError(fiber.StatusBadRequest, "page terlalu besar")
+		}
 		u.Log.WithError(err).Error("Failed to list mitra invitations")
 		return nil, nil, fiber.NewError(fiber.StatusInternalServerError, "gagal mengambil daftar kode undangan")
 	}
@@ -280,6 +283,11 @@ func (u *MitraInvitationUseCase) Claim(ctx context.Context, req *model.ClaimMitr
 
 	if err := u.Validate.Struct(req); err != nil {
 		return nil, fiber.NewError(fiber.StatusBadRequest, formatValidationError(err))
+	}
+
+	if _, err := authconfig.JWTSecret(u.Viper); err != nil {
+		u.Log.Error(err)
+		return nil, fiber.NewError(fiber.StatusInternalServerError, "konfigurasi autentikasi tidak tersedia")
 	}
 
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
