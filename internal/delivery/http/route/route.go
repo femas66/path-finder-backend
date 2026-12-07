@@ -106,6 +106,8 @@ func (c *RouteConfig) SetupAuthRoute() {
 		if c.MitraMiddleware != nil {
 			c.App.Get("/api/mitra/dashboard", c.AuthMiddleware, c.MitraMiddleware, c.UserController.MitraDashboard)
 			c.App.Get("/api/mitra/profile", c.AuthMiddleware, c.MitraMiddleware, c.UserController.Current)
+			c.App.Put("/api/mitra/profile/onboarding", c.AuthMiddleware, c.MitraMiddleware, c.UserController.OnboardingMitraProfile)
+			c.App.Patch("/api/mitra/profile/onboarding", c.AuthMiddleware, c.MitraMiddleware, c.UserController.OnboardingMitraProfile)
 			c.App.Put("/api/mitra/profile", c.AuthMiddleware, c.MitraMiddleware, c.UserController.UpdateMitraProfile)
 			c.App.Patch("/api/mitra/profile", c.AuthMiddleware, c.MitraMiddleware, c.UserController.UpdateMitraProfile)
 
