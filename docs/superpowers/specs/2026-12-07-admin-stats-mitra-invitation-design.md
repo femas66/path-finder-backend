@@ -40,8 +40,8 @@ type MitraInvitation struct {
 	Code      string     `gorm:"column:code;type:varchar(6);uniqueIndex;not null"`
 	Note      string     `gorm:"column:note;type:varchar(255)"`
 	Status    string     `gorm:"column:status;type:varchar(20);not null;default:'active';index"`
-	CreatedBy string     `gorm:"column:created_by;not null;index"`
-	Creator   *User      `gorm:"foreignKey:CreatedBy;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT"`
+	CreatedBy *string    `gorm:"column:created_by;index"`
+	Creator   *User      `gorm:"foreignKey:CreatedBy;references:ID;constraint:OnUpdate:CASCADE,OnDelete:SET NULL"`
 	UsedBy    *string    `gorm:"column:used_by;index"`
 	UsedUser  *User      `gorm:"foreignKey:UsedBy;references:ID;constraint:OnUpdate:CASCADE,OnDelete:SET NULL"`
 	ExpiredAt time.Time  `gorm:"column:expired_at;not null;index"`
@@ -129,7 +129,7 @@ File: `internal/model/mitra_invitation_model.go` & `internal/model/converter/mit
 - **`ListMitraInvitationRequest`**:
   - `Page int`, `Size int`, `Status string` (`validate:"omitempty,oneof=active used revoked expired"`), `Search string` (`validate:"omitempty,max=100"`).
 - **`MitraInvitationResponse`**:
-  - `ID`, `Code`, `Note` (`omitempty`), `Status` (memakai `EffectiveStatus(time.Now())`), `CreatedBy`, `UsedBy` (`omitempty`), `ExpiredAt`, `UsedAt` (`omitempty`), `CreatedAt`, `UpdatedAt`.
+  - `ID`, `Code`, `Note` (`omitempty`), `Status` (memakai `EffectiveStatus(time.Now())`), `CreatedBy` (`omitempty`), `UsedBy` (`omitempty`), `ExpiredAt`, `UsedAt` (`omitempty`), `CreatedAt`, `UpdatedAt`.
 - **`VerifyMitraInvitationRequest`**:
   - `Code string` (`json:"code" validate:"required,len=6,numeric"`).
 - **`VerifyMitraInvitationResponse`**:
