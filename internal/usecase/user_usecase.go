@@ -13,10 +13,10 @@ import (
 	"haji-koding/path-finder/internal/service"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v3"
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/sirupsen/logrus"
@@ -62,6 +62,10 @@ func NewUserUseCase(
 }
 
 func (u *UserUseCase) Register(ctx context.Context, request *model.RegisterUserRequest) (*model.UserResponse, error) {
+	if request != nil && request.Role == entity.RoleMitra {
+		return nil, fiber.NewError(fiber.StatusBadRequest, "pendaftaran mitra hanya dapat dilakukan menggunakan kode undangan")
+	}
+
 	if err := u.Validate.Struct(request); err != nil {
 		u.Log.Warnf("Invalid register request: %v", err)
 		return nil, fiber.NewError(fiber.StatusBadRequest, err.Error())
@@ -73,12 +77,10 @@ func (u *UserUseCase) Register(ctx context.Context, request *model.RegisterUserR
 
 	role := entity.RoleMahasiswa
 	if request.Role != "" {
-		switch request.Role {
-		case entity.RoleMitra, entity.RoleMahasiswa:
-			role = request.Role
-		default:
+		if request.Role != entity.RoleMahasiswa {
 			return nil, fiber.NewError(fiber.StatusBadRequest, "role tidak diizinkan untuk registrasi publik")
 		}
+		role = request.Role
 	}
 
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
@@ -136,14 +138,13 @@ func (u *UserUseCase) Login(ctx context.Context, request *model.LoginUserRequest
 		return nil, fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
 
-	secret, err := authconfig.JWTSecret(u.Viper)
-	if err != nil {
+	if _, err := authconfig.JWTSecret(u.Viper); err != nil {
 		u.Log.Error(err)
 		return nil, fiber.NewError(fiber.StatusInternalServerError, "konfigurasi autentikasi tidak tersedia")
 	}
 
 	user := new(entity.User)
-	err = u.UserRepository.FindByEmail(u.DB.WithContext(ctx), user, request.Email)
+	err := u.UserRepository.FindByEmail(u.DB.WithContext(ctx), user, request.Email)
 	if err != nil {
 		u.Log.Warnf("User not found for email %s: %v", request.Email, err)
 		return nil, fiber.NewError(fiber.StatusUnauthorized, "email atau password salah")
@@ -155,23 +156,12 @@ func (u *UserUseCase) Login(ctx context.Context, request *model.LoginUserRequest
 		return nil, fiber.NewError(fiber.StatusUnauthorized, "email atau password salah")
 	}
 
-	expireSeconds := u.Viper.GetInt("jwt.expire")
-	if expireSeconds <= 0 {
-		expireSeconds = 86400
-	}
-
-	claims := jwt.MapClaims{
-		"user_id": user.ID,
-		"name":    user.Name,
-		"email":   user.Email,
-		"role":    user.Role,
-		"exp":     time.Now().Add(time.Duration(expireSeconds) * time.Second).Unix(),
-		"iat":     time.Now().Unix(),
-	}
-
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	tokenString, err := token.SignedString([]byte(secret))
+	tokenString, err := authconfig.GenerateToken(u.Viper, user)
 	if err != nil {
+		if errors.Is(err, authconfig.ErrMissingJWTSecret) {
+			u.Log.Error(err)
+			return nil, fiber.NewError(fiber.StatusInternalServerError, "konfigurasi autentikasi tidak tersedia")
+		}
 		u.Log.Warnf("Failed to generate JWT token: %v", err)
 		return nil, fiber.NewError(fiber.StatusInternalServerError, "gagal membuat token autentikasi")
 	}
@@ -344,24 +334,66 @@ func (u *UserUseCase) Current(ctx context.Context, userID string) (*model.UserRe
 	return converter.UserToResponse(user), nil
 }
 
-func (u *UserUseCase) UpdateMitraProfile(ctx context.Context, userID string, request *model.UpdateMitraProfileRequest) (*model.UserResponse, error) {
-	if err := u.Validate.Struct(request); err != nil {
-		u.Log.Warnf("Invalid update mitra profile request: %v", err)
+type mitraProfileInput interface {
+	GetName() string
+	GetAddress() string
+	GetIndustry() string
+	GetDescription() string
+	GetPhone() string
+	GetWebsite() string
+	GetLocation() string
+	GetProfilePicture() string
+	ValidateAliasConflicts() error
+}
+
+func (u *UserUseCase) applyMitraProfileUpdate(
+	ctx context.Context,
+	userID string,
+	input mitraProfileInput,
+	requireCore bool,
+	syncLocation bool,
+) (*model.UserResponse, error) {
+	if err := u.Validate.Struct(input); err != nil {
+		u.Log.Warnf("Invalid mitra profile request: %v", err)
 		return nil, fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
 
-	// Validasi konflik alias jika kedua versi parameter dikirim bersamaan dengan nilai berbeda
-	if request.Name != "" && request.NamaMitra != "" && request.Name != request.NamaMitra {
-		return nil, fiber.NewError(fiber.StatusBadRequest, "parameter 'name' dan 'nama_mitra' dikirim bersamaan dengan nilai berbeda")
+	if err := input.ValidateAliasConflicts(); err != nil {
+		return nil, fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
-	if request.Name != "" && request.NamaPerusahaan != "" && request.Name != request.NamaPerusahaan {
-		return nil, fiber.NewError(fiber.StatusBadRequest, "parameter 'name' dan 'nama_perusahaan' dikirim bersamaan dengan nilai berbeda")
+
+	name := strings.TrimSpace(input.GetName())
+	address := strings.TrimSpace(input.GetAddress())
+	industry := strings.TrimSpace(input.GetIndustry())
+	description := strings.TrimSpace(input.GetDescription())
+	phone := strings.TrimSpace(input.GetPhone())
+	website := strings.TrimSpace(input.GetWebsite())
+	location := strings.TrimSpace(input.GetLocation())
+	profilePicture := strings.TrimSpace(input.GetProfilePicture())
+
+	if requireCore {
+		if name == "" {
+			return nil, fiber.NewError(fiber.StatusBadRequest, "parameter 'name' atau 'nama_perusahaan' wajib diisi")
+		}
+		if address == "" {
+			return nil, fiber.NewError(fiber.StatusBadRequest, "parameter 'address' atau 'alamat' wajib diisi")
+		}
+		if industry == "" {
+			return nil, fiber.NewError(fiber.StatusBadRequest, "parameter 'industry' atau 'bidang_industri' wajib diisi")
+		}
 	}
-	if request.Location != "" && request.Lokasi != "" && request.Location != request.Lokasi {
-		return nil, fiber.NewError(fiber.StatusBadRequest, "parameter 'location' dan 'lokasi' dikirim bersamaan dengan nilai berbeda")
+
+	if input.GetName() != "" && utf8.RuneCountInString(name) < 2 {
+		return nil, fiber.NewError(fiber.StatusBadRequest, "nama perusahaan minimal 2 karakter")
 	}
-	if request.ProfilePicture != "" && request.FotoProfile != "" && request.ProfilePicture != request.FotoProfile {
-		return nil, fiber.NewError(fiber.StatusBadRequest, "parameter 'profile_picture' dan 'foto_profile' dikirim bersamaan dengan nilai berbeda")
+	if input.GetAddress() != "" && utf8.RuneCountInString(address) < 5 {
+		return nil, fiber.NewError(fiber.StatusBadRequest, "alamat perusahaan minimal 5 karakter")
+	}
+	if input.GetIndustry() != "" && utf8.RuneCountInString(industry) < 2 {
+		return nil, fiber.NewError(fiber.StatusBadRequest, "bidang industri minimal 2 karakter")
+	}
+	if input.GetPhone() != "" && utf8.RuneCountInString(phone) < 6 {
+		return nil, fiber.NewError(fiber.StatusBadRequest, "nomor telepon minimal 6 karakter")
 	}
 
 	user := new(entity.User)
@@ -375,14 +407,37 @@ func (u *UserUseCase) UpdateMitraProfile(ctx context.Context, userID string, req
 		return nil, fiber.NewError(fiber.StatusForbidden, "hanya role mitra yang dapat memperbarui profil mitra")
 	}
 
-	if name := request.GetName(); name != "" {
+	if name != "" {
 		user.Name = name
 	}
-	if location := request.GetLocation(); location != "" {
+	if address != "" {
+		user.Address = address
+	}
+	if industry != "" {
+		user.Industry = industry
+	}
+	if description != "" {
+		user.Description = description
+	}
+	if phone != "" {
+		user.Phone = phone
+	}
+	if website != "" {
+		user.Website = website
+	}
+	if location != "" {
 		user.Location = location
 	}
-	if pic := request.GetProfilePicture(); pic != "" {
-		user.ProfilePicture = pic
+	if profilePicture != "" {
+		user.ProfilePicture = profilePicture
+	}
+
+	if syncLocation && location == "" && user.Location == "" && user.Address != "" {
+		user.Location = user.Address
+	}
+
+	if requireCore || (user.Name != "" && user.Address != "" && user.Industry != "") {
+		user.IsProfileCompleted = true
 	}
 
 	if err := u.UserRepository.Update(u.DB.WithContext(ctx), user); err != nil {
@@ -391,6 +446,21 @@ func (u *UserUseCase) UpdateMitraProfile(ctx context.Context, userID string, req
 	}
 
 	return converter.UserToResponse(user), nil
+}
+
+// OnboardingMitraProfile completes the initial company profile for a newly claimed mitra account.
+func (u *UserUseCase) OnboardingMitraProfile(ctx context.Context, userID string, request *model.OnboardingMitraProfileRequest) (*model.UserResponse, error) {
+	if request == nil {
+		return nil, fiber.NewError(fiber.StatusBadRequest, "permintaan tidak valid")
+	}
+	return u.applyMitraProfileUpdate(ctx, userID, request, true, true)
+}
+
+func (u *UserUseCase) UpdateMitraProfile(ctx context.Context, userID string, request *model.UpdateMitraProfileRequest) (*model.UserResponse, error) {
+	if request == nil {
+		return nil, fiber.NewError(fiber.StatusBadRequest, "permintaan tidak valid")
+	}
+	return u.applyMitraProfileUpdate(ctx, userID, request, false, false)
 }
 
 func (u *UserUseCase) UpdateCompanyProfile(ctx context.Context, userID string, request *model.UpdateCompanyProfileRequest) (*model.UserResponse, error) {

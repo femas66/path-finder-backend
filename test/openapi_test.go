@@ -26,8 +26,10 @@ func TestOpenAPIDocumentation(t *testing.T) {
 		StoryController:          &controller.StoryController{},
 		JobController:            &controller.JobController{},
 		ApplicationController:    &controller.ApplicationController{},
-		RecommendationController: &controller.RecommendationController{},
-		AuthMiddleware:           pass, AdminMiddleware: pass, MitraMiddleware: pass, MahasiswaMiddleware: pass,
+		RecommendationController:  &controller.RecommendationController{},
+		MitraInvitationController: &controller.MitraInvitationController{},
+		AdminStatisticsController: &controller.AdminStatisticsController{},
+		AuthMiddleware:            pass, AdminMiddleware: pass, MitraMiddleware: pass, MahasiswaMiddleware: pass,
 	}
 	routes.Setup()
 

@@ -192,6 +192,39 @@ func (c *UserController) MahasiswaDashboard(ctx fiber.Ctx) error {
 	})
 }
 
+// OnboardingMitraProfile handles initial company profile completion for mitra users.
+func (c *UserController) OnboardingMitraProfile(ctx fiber.Ctx) error {
+	userID, ok := ctx.Locals("user_id").(string)
+	if !ok || userID == "" {
+		return ctx.Status(fiber.StatusUnauthorized).JSON(model.WebResponse[any]{
+			Success: false,
+			Message: "Unauthorized",
+			Errors:  "unauthorized",
+		})
+	}
+
+	request := new(model.OnboardingMitraProfileRequest)
+	if err := ctx.Bind().Body(request); err != nil {
+		c.Log.Warnf("Failed to parse onboarding mitra profile request body: %v", err)
+		return ctx.Status(fiber.StatusBadRequest).JSON(model.WebResponse[any]{
+			Success: false,
+			Message: "Permintaan tidak valid",
+			Errors:  err.Error(),
+		})
+	}
+
+	response, err := c.UseCase.OnboardingMitraProfile(ctx.Context(), userID, request)
+	if err != nil {
+		return err
+	}
+
+	return ctx.Status(fiber.StatusOK).JSON(model.WebResponse[*model.UserResponse]{
+		Success: true,
+		Message: "Onboarding profil mitra berhasil",
+		Data:    response,
+	})
+}
+
 func (c *UserController) UpdateMitraProfile(ctx fiber.Ctx) error {
 	userID, ok := ctx.Locals("user_id").(string)
 	if !ok || userID == "" {

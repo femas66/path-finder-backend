@@ -166,7 +166,7 @@ func TestRoleMiddlewareAndLogin(t *testing.T) {
 		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
 	})
 
-	t.Run("Register dengan Spesifik Role", func(t *testing.T) {
+	t.Run("Register Role Mitra Ditolak di Registrasi Publik", func(t *testing.T) {
 		reqBody := model.RegisterUserRequest{
 			Name:            "Mitra Baru",
 			Email:           "mitrabaru@company.com",
@@ -181,13 +181,13 @@ func TestRoleMiddlewareAndLogin(t *testing.T) {
 
 		resp, err := app.Test(req)
 		assert.NoError(t, err)
-		assert.Equal(t, http.StatusCreated, resp.StatusCode)
+		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
 
 		respBytes, _ := io.ReadAll(resp.Body)
-		var webResp model.WebResponse[*model.UserResponse]
+		var webResp model.WebResponse[any]
 		_ = json.Unmarshal(respBytes, &webResp)
 
-		assert.True(t, webResp.Success)
-		assert.Equal(t, entity.RoleMitra, webResp.Data.Role)
+		assert.False(t, webResp.Success)
+		assert.Equal(t, "pendaftaran mitra hanya dapat dilakukan menggunakan kode undangan", webResp.Message)
 	})
 }

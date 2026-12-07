@@ -11,18 +11,20 @@ import (
 )
 
 type RouteConfig struct {
-	App                      *fiber.App
-	UserController           *http.UserController
-	AdminMahasiswaController *http.AdminMahasiswaController
-	HajiCodingController     *http.HajiCodingController
-	StoryController          *http.StoryController
-	JobController            *http.JobController
-	ApplicationController    *http.ApplicationController
-	RecommendationController *http.RecommendationController
-	AuthMiddleware           fiber.Handler
-	AdminMiddleware          fiber.Handler
-	MitraMiddleware          fiber.Handler
-	MahasiswaMiddleware      fiber.Handler
+	App                       *fiber.App
+	UserController            *http.UserController
+	AdminMahasiswaController  *http.AdminMahasiswaController
+	HajiCodingController      *http.HajiCodingController
+	StoryController           *http.StoryController
+	JobController             *http.JobController
+	ApplicationController     *http.ApplicationController
+	RecommendationController  *http.RecommendationController
+	MitraInvitationController *http.MitraInvitationController
+	AdminStatisticsController *http.AdminStatisticsController
+	AuthMiddleware            fiber.Handler
+	AdminMiddleware           fiber.Handler
+	MitraMiddleware           fiber.Handler
+	MahasiswaMiddleware       fiber.Handler
 }
 
 func (c *RouteConfig) Setup() {
@@ -51,9 +53,23 @@ func (c *RouteConfig) SetupGuestRoute() {
 		c.App.Post("/api/auth/verify-reset-code", limiterMiddleware, c.UserController.VerifyResetCode)
 		c.App.Post("/api/auth/reset-password", limiterMiddleware, c.UserController.ResetPassword)
 	}
+
+	if c.MitraInvitationController != nil {
+		limiterMiddleware := middleware.NewRateLimiter(10, 1*time.Minute)
+		c.App.Post("/api/mitra/invitations/verify", limiterMiddleware, c.MitraInvitationController.Verify)
+		c.App.Post("/api/mitra/invitations/claim", limiterMiddleware, c.MitraInvitationController.Claim)
+	}
 }
 
 func (c *RouteConfig) SetupAuthRoute() {
+	if c.MitraInvitationController != nil && c.AuthMiddleware != nil && c.AdminMiddleware != nil {
+		c.App.Post("/api/admin/mitra-invitations", c.AuthMiddleware, c.AdminMiddleware, c.MitraInvitationController.Create)
+		c.App.Get("/api/admin/mitra-invitations", c.AuthMiddleware, c.AdminMiddleware, c.MitraInvitationController.List)
+		c.App.Patch("/api/admin/mitra-invitations/:id/revoke", c.AuthMiddleware, c.AdminMiddleware, c.MitraInvitationController.Revoke)
+	}
+	if c.AdminStatisticsController != nil && c.AuthMiddleware != nil && c.AdminMiddleware != nil {
+		c.App.Get("/api/admin/statistics", c.AuthMiddleware, c.AdminMiddleware, c.AdminStatisticsController.Get)
+	}
 	if c.RecommendationController != nil && c.AuthMiddleware != nil && c.MahasiswaMiddleware != nil {
 		c.App.Post("/api/recommendations", c.AuthMiddleware, c.MahasiswaMiddleware, c.RecommendationController.Recommend)
 	}
@@ -94,6 +110,8 @@ func (c *RouteConfig) SetupAuthRoute() {
 		if c.MitraMiddleware != nil {
 			c.App.Get("/api/mitra/dashboard", c.AuthMiddleware, c.MitraMiddleware, c.UserController.MitraDashboard)
 			c.App.Get("/api/mitra/profile", c.AuthMiddleware, c.MitraMiddleware, c.UserController.Current)
+			c.App.Put("/api/mitra/profile/onboarding", c.AuthMiddleware, c.MitraMiddleware, c.UserController.OnboardingMitraProfile)
+			c.App.Patch("/api/mitra/profile/onboarding", c.AuthMiddleware, c.MitraMiddleware, c.UserController.OnboardingMitraProfile)
 			c.App.Put("/api/mitra/profile", c.AuthMiddleware, c.MitraMiddleware, c.UserController.UpdateMitraProfile)
 			c.App.Patch("/api/mitra/profile", c.AuthMiddleware, c.MitraMiddleware, c.UserController.UpdateMitraProfile)
 

@@ -852,7 +852,7 @@
         "x-roles": [
           "mitra"
         ],
-        "description": "Hanya role mitra. Middleware role tidak peka huruf besar/kecil. Profil pengguna dari database. PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas atau validasi format URL.",
+        "description": "Hanya role mitra. Middleware role tidak peka huruf besar/kecil. Profil pengguna dari database. PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas; validasi format URL http_url (http/https) berlaku pada website, profile_picture, dan foto_profile.",
         "requestBody": {
           "required": true,
           "content": {
@@ -905,7 +905,7 @@
         "x-roles": [
           "mitra"
         ],
-        "description": "Hanya role mitra. Middleware role tidak peka huruf besar/kecil. Profil pengguna dari database. PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas atau validasi format URL.",
+        "description": "Hanya role mitra. Middleware role tidak peka huruf besar/kecil. Profil pengguna dari database. PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas; validasi format URL http_url (http/https) berlaku pada website, profile_picture, dan foto_profile.",
         "requestBody": {
           "required": true,
           "content": {
@@ -997,7 +997,7 @@
         "x-roles": [
           "mitra"
         ],
-        "description": "Hanya role mitra. Middleware role tidak peka huruf besar/kecil. Alias /api/mitra/profile; perusahaan bukan role terpisah. PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas atau validasi format URL.",
+        "description": "Hanya role mitra. Middleware role tidak peka huruf besar/kecil. Alias /api/mitra/profile; perusahaan bukan role terpisah. PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas; validasi format URL http_url (http/https) berlaku pada website, profile_picture, dan foto_profile.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1050,7 +1050,7 @@
         "x-roles": [
           "mitra"
         ],
-        "description": "Hanya role mitra. Middleware role tidak peka huruf besar/kecil. Alias /api/mitra/profile; perusahaan bukan role terpisah. PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas atau validasi format URL.",
+        "description": "Hanya role mitra. Middleware role tidak peka huruf besar/kecil. Alias /api/mitra/profile; perusahaan bukan role terpisah. PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas; validasi format URL http_url (http/https) berlaku pada website, profile_picture, dan foto_profile.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2902,6 +2902,528 @@
           }
         }
       }
+    },
+    "/api/admin/mitra-invitations": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Buat kode undangan mitra",
+        "operationId": "createAdminMitraInvitation",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMitraInvitationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Kode undangan berhasil dibuat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MitraInvitationWebResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Tidak terautentikasi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Akses ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Daftar kode undangan mitra",
+        "operationId": "listAdminMitraInvitations",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "used",
+                "revoked",
+                "expired"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar kode undangan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MitraInvitationListWebResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Tidak terautentikasi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Akses ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/mitra-invitations/{id}/revoke": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Cabut kode undangan mitra",
+        "operationId": "revokeAdminMitraInvitation",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kode undangan dicabut",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MitraInvitationWebResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Tidak terautentikasi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Akses ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/statistics": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Ambil statistik platform untuk dashboard admin",
+        "operationId": "getAdminStatistics",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "months",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24,
+              "default": 6
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Statistik admin berhasil diambil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatisticsWebResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Tidak terautentikasi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Akses ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mitra/invitations/verify": {
+      "post": {
+        "tags": [
+          "Mitra"
+        ],
+        "summary": "Verifikasi kode undangan mitra",
+        "operationId": "verifyMitraInvitation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyMitraInvitationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kode undangan valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyMitraInvitationWebResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mitra/invitations/claim": {
+      "post": {
+        "tags": [
+          "Mitra"
+        ],
+        "summary": "Klaim kode undangan untuk registrasi akun mitra",
+        "operationId": "claimMitraInvitation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimMitraInvitationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Akun mitra berhasil dibuat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimMitraInvitationWebResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          }
+        }
+      }
+    },
+    "/api/mitra/profile/onboarding": {
+      "put": {
+        "tags": [
+          "Mitra"
+        ],
+        "summary": "Lengkapi profil onboarding mitra (PUT)",
+        "operationId": "onboardingMitraProfilePut",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingMitraProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profil onboarding mitra berhasil disimpan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserWebResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Tidak terautentikasi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Akses ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Mitra"
+        ],
+        "summary": "Lengkapi profil onboarding mitra (PATCH)",
+        "operationId": "onboardingMitraProfilePatch",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingMitraProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profil onboarding mitra berhasil disimpan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserWebResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Tidak terautentikasi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Akses ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3037,11 +3559,10 @@
             "type": "string",
             "enum": [
               "",
-              "mitra",
               "mahasiswa"
             ],
             "default": "mahasiswa",
-            "description": "Role publik hanya mitra atau mahasiswa; tidak diisi atau string kosong memakai mahasiswa. admin tidak dapat registrasi publik."
+            "description": "Registrasi publik hanya untuk role mahasiswa; tidak diisi atau string kosong memakai mahasiswa. Mitra mendaftar via klaim kode undangan dan admin tidak dapat registrasi publik."
           }
         },
         "required": [
@@ -3216,6 +3737,30 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "address": {
+            "type": "string",
+            "description": "Alamat perusahaan mitra; dihilangkan jika kosong."
+          },
+          "industry": {
+            "type": "string",
+            "description": "Bidang industri mitra; dihilangkan jika kosong."
+          },
+          "description": {
+            "type": "string",
+            "description": "Deskripsi perusahaan mitra; dihilangkan jika kosong."
+          },
+          "phone": {
+            "type": "string",
+            "description": "Nomor telepon mitra; dihilangkan jika kosong."
+          },
+          "website": {
+            "type": "string",
+            "description": "Website perusahaan mitra; dihilangkan jika kosong."
+          },
+          "is_profile_completed": {
+            "type": "boolean",
+            "description": "Status kelengkapan profil onboarding mitra."
           }
         },
         "required": [
@@ -3224,7 +3769,8 @@
           "email",
           "role",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "is_profile_completed"
         ]
       },
       "LoginResponse": {
@@ -3279,20 +3825,61 @@
           "name": {
             "type": "string",
             "maxLength": 150,
-            "description": "Nilai kosong diabaikan; nilai nonkosong minimal 2 karakter.",
-            "pattern": "^(?:$|[\\s\\S]{2,})$"
+            "description": "Nilai kosong diabaikan; nilai nonkosong minimal 2 karakter."
           },
           "nama_mitra": {
             "type": "string",
             "maxLength": 150,
-            "description": "Nilai kosong diabaikan; nilai nonkosong minimal 2 karakter.",
-            "pattern": "^(?:$|[\\s\\S]{2,})$"
+            "description": "Alias untuk name."
           },
           "nama_perusahaan": {
             "type": "string",
             "maxLength": 150,
-            "description": "Nilai kosong diabaikan; nilai nonkosong minimal 2 karakter.",
-            "pattern": "^(?:$|[\\s\\S]{2,})$"
+            "description": "Alias untuk name."
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Nilai kosong diabaikan; nilai nonkosong minimal 5 karakter."
+          },
+          "alamat": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Alias untuk address."
+          },
+          "industry": {
+            "type": "string",
+            "maxLength": 150,
+            "description": "Nilai kosong diabaikan; nilai nonkosong minimal 2 karakter."
+          },
+          "bidang_industri": {
+            "type": "string",
+            "maxLength": 150,
+            "description": "Alias untuk industry."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "deskripsi": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Alias untuk description."
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "Nilai kosong diabaikan; nilai nonkosong minimal 6 karakter."
+          },
+          "no_telepon": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "Alias untuk phone."
+          },
+          "website": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 255
           },
           "location": {
             "type": "string",
@@ -3300,18 +3887,22 @@
           },
           "lokasi": {
             "type": "string",
-            "maxLength": 255
+            "maxLength": 255,
+            "description": "Alias untuk location."
           },
           "profile_picture": {
             "type": "string",
+            "format": "uri",
             "maxLength": 500
           },
           "foto_profile": {
             "type": "string",
-            "maxLength": 500
+            "format": "uri",
+            "maxLength": 500,
+            "description": "Alias untuk profile_picture."
           }
         },
-        "description": "PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas atau validasi format URL. Prioritas nilai nonkosong: nama_mitra, nama_perusahaan, name; lokasi mengalahkan location; foto_profile mengalahkan profile_picture."
+        "description": "PUT dan PATCH sama-sama parsial. Field tidak diisi atau string kosong tidak menghapus nilai lama. Batas panjang berlaku per field sebelum pemilihan alias. Tidak ada upload berkas; validasi format URL http_url (http/https) berlaku pada website, profile_picture, dan foto_profile. Prioritas nilai nonkosong: nama_mitra, nama_perusahaan, name; lokasi mengalahkan location; foto_profile mengalahkan profile_picture."
       },
       "UpdateCompanyProfileRequest": {
         "allOf": [
@@ -4700,6 +5291,639 @@
           }
         },
         "description": "Error dari recommendation controller: data adalah struct zero value, bukan null; message=errors. Error middleware/framework dapat berbeda."
+      },
+      "OnboardingMitraProfileRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 150,
+            "description": "Nilai kosong diabaikan; nilai nonkosong minimal 2 karakter."
+          },
+          "nama_mitra": {
+            "type": "string",
+            "maxLength": 150,
+            "description": "Alias untuk name."
+          },
+          "nama_perusahaan": {
+            "type": "string",
+            "maxLength": 150,
+            "description": "Alias untuk name."
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Nilai kosong diabaikan; nilai nonkosong minimal 5 karakter."
+          },
+          "alamat": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Alias untuk address."
+          },
+          "industry": {
+            "type": "string",
+            "maxLength": 150,
+            "description": "Nilai kosong diabaikan; nilai nonkosong minimal 2 karakter."
+          },
+          "bidang_industri": {
+            "type": "string",
+            "maxLength": 150,
+            "description": "Alias untuk industry."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "deskripsi": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Alias untuk description."
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "Nilai kosong diabaikan; nilai nonkosong minimal 6 karakter."
+          },
+          "no_telepon": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "Alias untuk phone."
+          },
+          "website": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 255
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "lokasi": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Alias untuk location."
+          },
+          "profile_picture": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 500
+          },
+          "foto_profile": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 500,
+            "description": "Alias untuk profile_picture."
+          }
+        },
+        "description": "Onboarding profil mitra. Wajib mengisi nama perusahaan (name/nama_mitra/nama_perusahaan), alamat (address/alamat), dan bidang industri (industry/bidang_industri) pada request payload."
+      },
+      "CreateMitraInvitationRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "expires_in_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365,
+            "default": 7
+          }
+        }
+      },
+      "MitraInvitationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "482910"
+          },
+          "note": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "used",
+              "revoked",
+              "expired"
+            ]
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "used_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "expired_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "used_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "status",
+          "expired_at",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "MitraInvitationWebResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MitraInvitationResponse"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data"
+        ]
+      },
+      "MitraInvitationListWebResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MitraInvitationResponse"
+            }
+          },
+          "paging": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "paging"
+        ]
+      },
+      "VerifyMitraInvitationRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 6,
+            "pattern": "^[0-9]{6}$"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "VerifyMitraInvitationResponse": {
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "expired_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "valid",
+          "code",
+          "expired_at"
+        ]
+      },
+      "VerifyMitraInvitationWebResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/VerifyMitraInvitationResponse"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data"
+        ]
+      },
+      "ClaimMitraInvitationRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 6,
+            "pattern": "^[0-9]{6}$"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 100
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 6,
+            "maxLength": 100,
+            "writeOnly": true
+          },
+          "confirm_password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 6,
+            "maxLength": 100,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "code",
+          "email",
+          "password",
+          "confirm_password"
+        ]
+      },
+      "ClaimMitraInvitationResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserResponse"
+          },
+          "next_step": {
+            "type": "string",
+            "example": "onboarding_profile"
+          }
+        },
+        "required": [
+          "token",
+          "user",
+          "next_step"
+        ]
+      },
+      "ClaimMitraInvitationWebResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ClaimMitraInvitationResponse"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data"
+        ]
+      },
+      "AdminStatisticsSummary": {
+        "type": "object",
+        "properties": {
+          "total_mahasiswa": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total_mitra": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total_admin": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total_jobs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "active_jobs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "closed_jobs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total_applications": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pending_applications": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "accepted_applications": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rejected_applications": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "mahasiswa_with_story": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "mahasiswa_without_story": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "mahasiswa_accepted_internship": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "internship_absorption_rate": {
+            "type": "number",
+            "format": "double"
+          },
+          "total_invitations": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "active_invitations": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "used_invitations": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revoked_invitations": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expired_invitations": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "total_mahasiswa",
+          "total_mitra",
+          "total_admin",
+          "total_jobs",
+          "active_jobs",
+          "closed_jobs",
+          "total_applications",
+          "pending_applications",
+          "accepted_applications",
+          "rejected_applications",
+          "mahasiswa_with_story",
+          "mahasiswa_without_story",
+          "mahasiswa_accepted_internship",
+          "internship_absorption_rate",
+          "total_invitations",
+          "active_invitations",
+          "used_invitations",
+          "revoked_invitations",
+          "expired_invitations"
+        ]
+      },
+      "JobCategoryStat": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "active": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "closed": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "category",
+          "total",
+          "active",
+          "closed"
+        ]
+      },
+      "ApplicationStatusStat": {
+        "type": "object",
+        "properties": {
+          "pending": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "accepted": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rejected": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "acceptance_rate": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "pending",
+          "accepted",
+          "rejected",
+          "acceptance_rate"
+        ]
+      },
+      "TopCompanyStat": {
+        "type": "object",
+        "properties": {
+          "mitra_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "company_name": {
+            "type": "string"
+          },
+          "total_jobs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total_applications": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "accepted_applications": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "mitra_id",
+          "company_name",
+          "total_jobs",
+          "total_applications",
+          "accepted_applications"
+        ]
+      },
+      "MonthlyTrendStat": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "new_mahasiswa": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "new_mitra": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "new_jobs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "new_applications": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "accepted_applications": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "month",
+          "new_mahasiswa",
+          "new_mitra",
+          "new_jobs",
+          "new_applications",
+          "accepted_applications"
+        ]
+      },
+      "AdminStatisticsResponse": {
+        "type": "object",
+        "properties": {
+          "months": {
+            "type": "integer"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AdminStatisticsSummary"
+          },
+          "job_categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobCategoryStat"
+            }
+          },
+          "application_statuses": {
+            "$ref": "#/components/schemas/ApplicationStatusStat"
+          },
+          "top_companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopCompanyStat"
+            }
+          },
+          "monthly_trends": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthlyTrendStat"
+            }
+          }
+        },
+        "required": [
+          "months",
+          "summary",
+          "job_categories",
+          "application_statuses",
+          "top_companies",
+          "monthly_trends"
+        ]
+      },
+      "AdminStatisticsWebResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdminStatisticsResponse"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data"
+        ]
       }
     },
     "responses": {
