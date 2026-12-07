@@ -30,3 +30,7 @@ serviceAccountKey.json
 *.swp
 *.swo
 *~
+
+# Local agent worktrees & SDD scratch
+.worktrees/
+.superpowers/
