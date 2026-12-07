@@ -1,10 +1,14 @@
 package config
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/gofiber/fiber/v3"
+	"github.com/spf13/viper"
 	"github.com/stretchr/testify/require"
 )
 
@@ -112,6 +116,25 @@ func TestDatabaseSSLModeConfig(t *testing.T) {
 
 	cfg := NewViper()
 	require.Equal(t, "require", cfg.GetString("database.sslmode"))
+}
+
+func TestFiberCORSPreflight(t *testing.T) {
+	app := NewFiber(viper.New())
+	app.Post("/api/auth/login", func(c fiber.Ctx) error {
+		return c.SendStatus(http.StatusOK)
+	})
+
+	req := httptest.NewRequest(http.MethodOptions, "/api/auth/login", nil)
+	req.Header.Set("Origin", "http://localhost:5173")
+	req.Header.Set("Access-Control-Request-Method", "POST")
+	req.Header.Set("Access-Control-Request-Headers", "Content-Type, Authorization")
+
+	resp, err := app.Test(req)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+
+	require.Equal(t, http.StatusNoContent, resp.StatusCode)
+	require.Equal(t, "*", resp.Header.Get("Access-Control-Allow-Origin"))
 }
 
 
