@@ -77,7 +77,7 @@ func Bootstrap(config *BootstrapConfig) {
 	storyUseCase := usecase.NewStoryUseCase(config.DB, config.Log, config.Validate, storyRepository)
 
 	jobUseCase := usecase.NewJobUseCase(config.DB, config.Log, config.Validate, jobRepository)
-	applicationUseCase := usecase.NewApplicationUseCase(config.DB, config.Log, config.Validate, applicationRepository, jobRepository, userRepository)
+	applicationUseCase := usecase.NewApplicationUseCase(config.DB, config.Log, config.Validate, applicationRepository, jobRepository, userRepository, fcmService)
 	mitraInvitationUseCase := usecase.NewMitraInvitationUseCase(config.DB, config.Log, config.Validate, config.Config, mitraInvitationRepository, userRepository)
 	adminStatisticsUseCase := usecase.NewAdminStatisticsUseCase(config.DB, config.Log, adminStatisticsRepository)
 
