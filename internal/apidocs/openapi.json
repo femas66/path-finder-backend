@@ -625,6 +625,47 @@
           "mahasiswa"
         ],
         "description": "Menyimpan atau memperbarui FCM device token untuk pengiriman notifikasi ke perangkat Flutter."
+      },
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Hapus FCM device token",
+        "operationId": "deleteUserFCMToken",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "FCM token berhasil dihapus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateFCMTokenWebResponse"
+                },
+                "example": {
+                  "success": true,
+                  "message": "FCM token berhasil dihapus",
+                  "data": null
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          }
+        },
+        "x-roles": [
+          "admin",
+          "mitra",
+          "mahasiswa"
+        ],
+        "description": "Menghapus FCM device token milik pengguna yang sedang login (misalnya saat logout)."
       }
     },
     "/api/auth/me": {

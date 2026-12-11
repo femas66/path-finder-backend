@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 	"haji-koding/path-finder/internal/model"
 	"haji-koding/path-finder/internal/model/converter"
 	"haji-koding/path-finder/internal/repository"
+	"haji-koding/path-finder/internal/service"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v3"
@@ -26,6 +28,7 @@ type ApplicationUseCase struct {
 	ApplicationRepository *repository.ApplicationRepository
 	JobRepository         *repository.JobRepository
 	UserRepository        *repository.UserRepository
+	FCMService            service.FCMService
 }
 
 func NewApplicationUseCase(
@@ -35,8 +38,9 @@ func NewApplicationUseCase(
 	applicationRepository *repository.ApplicationRepository,
 	jobRepository *repository.JobRepository,
 	userRepository *repository.UserRepository,
+	fcmService ...service.FCMService,
 ) *ApplicationUseCase {
-	return &ApplicationUseCase{
+	uc := &ApplicationUseCase{
 		DB:                    db,
 		Log:                   log,
 		Validate:              validate,
@@ -44,6 +48,10 @@ func NewApplicationUseCase(
 		JobRepository:         jobRepository,
 		UserRepository:        userRepository,
 	}
+	if len(fcmService) > 0 {
+		uc.FCMService = fcmService[0]
+	}
+	return uc
 }
 
 func (c *ApplicationUseCase) Apply(ctx context.Context, mahasiswaID string, request *model.ApplyJobRequest) (*model.ApplicationResponse, error) {
@@ -181,5 +189,74 @@ func (c *ApplicationUseCase) UpdateStatus(ctx context.Context, mitraID string, a
 
 	app.Status = request.Status
 	app.UpdatedAt = time.Now()
+	c.sendApplicationStatusNotification(app)
 	return converter.ApplicationToResponse(app), nil
+}
+
+func (c *ApplicationUseCase) sendApplicationStatusNotification(app *entity.Application) {
+	if c.FCMService == nil || app == nil || app.Mahasiswa == nil {
+		return
+	}
+
+	token := strings.TrimSpace(app.Mahasiswa.FCMToken)
+	if token == "" {
+		if c.Log != nil {
+			c.Log.Warnf("[FCM] Mahasiswa %s belum memiliki FCM token, notifikasi status lamaran %s dilewati", app.MahasiswaID, app.ID)
+		}
+		return
+	}
+
+	jobTitle := "Magang"
+	companyName := ""
+	if app.Job != nil {
+		if t := strings.TrimSpace(app.Job.Title); t != "" {
+			jobTitle = t
+		}
+		if comp := strings.TrimSpace(app.Job.Company); comp != "" {
+			companyName = comp
+		}
+	}
+
+	var notifType, title, body string
+	switch app.Status {
+	case entity.ApplicationStatusAccepted:
+		notifType = "APPLICATION_ACCEPTED"
+		title = "Selamat! Lamaran Magang Diterima"
+		if companyName != "" {
+			body = fmt.Sprintf("Lamaran Anda untuk posisi %s di %s telah diterima.", jobTitle, companyName)
+		} else {
+			body = fmt.Sprintf("Lamaran Anda untuk posisi %s telah diterima.", jobTitle)
+		}
+	case entity.ApplicationStatusRejected:
+		notifType = "APPLICATION_REJECTED"
+		title = "Pembaruan Status Lamaran Magang"
+		if companyName != "" {
+			body = fmt.Sprintf("Mohon maaf, lamaran Anda untuk posisi %s di %s belum dapat diterima.", jobTitle, companyName)
+		} else {
+			body = fmt.Sprintf("Mohon maaf, lamaran Anda untuk posisi %s belum dapat diterima.", jobTitle)
+		}
+	default:
+		return
+	}
+
+	payload := service.NotificationPayload{
+		Title: title,
+		Body:  body,
+		Data: map[string]string{
+			"type":           notifType,
+			"application_id": app.ID,
+			"job_id":         app.JobID,
+			"status":         app.Status,
+			"click_action":   "FLUTTER_NOTIFICATION_CLICK",
+		},
+	}
+
+	go func(fcm service.FCMService, log *logrus.Logger, targetToken, applicationID string, p service.NotificationPayload) {
+		sendCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		if err := fcm.SendToToken(sendCtx, targetToken, p); err != nil && log != nil {
+			log.Errorf("[FCM] Gagal mengirim notifikasi status lamaran %s: %v", applicationID, err)
+		}
+	}(c.FCMService, c.Log, token, app.ID, payload)
 }

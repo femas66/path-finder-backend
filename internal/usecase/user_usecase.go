@@ -528,6 +528,13 @@ func (u *UserUseCase) UpdateFCMToken(ctx context.Context, userID string, request
 		return fiber.NewError(fiber.StatusNotFound, "user tidak ditemukan")
 	}
 
+	// Pastikan token perangkat tidak lagi tertaut ke akun lain pada perangkat bersama.
+	if err := u.DB.WithContext(ctx).Model(&entity.User{}).
+		Where("fcm_token = ? AND id <> ?", request.FCMToken, userID).
+		Update("fcm_token", "").Error; err != nil {
+		u.Log.Warnf("Failed to clear previous owner of FCM token: %v", err)
+	}
+
 	user.FCMToken = request.FCMToken
 	if err := u.UserRepository.Update(u.DB.WithContext(ctx), user); err != nil {
 		u.Log.Errorf("Failed to update FCM token for user %s: %v", userID, err)
@@ -535,6 +542,23 @@ func (u *UserUseCase) UpdateFCMToken(ctx context.Context, userID string, request
 	}
 
 	u.Log.Infof("FCM token berhasil diperbarui untuk user %s", userID)
+	return nil
+}
+
+func (u *UserUseCase) DeleteFCMToken(ctx context.Context, userID string) error {
+	user := new(entity.User)
+	if err := u.UserRepository.FindById(u.DB.WithContext(ctx), user, userID); err != nil {
+		u.Log.Warnf("User not found with id %s: %v", userID, err)
+		return fiber.NewError(fiber.StatusNotFound, "user tidak ditemukan")
+	}
+
+	user.FCMToken = ""
+	if err := u.UserRepository.Update(u.DB.WithContext(ctx), user); err != nil {
+		u.Log.Errorf("Failed to delete FCM token for user %s: %v", userID, err)
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal menghapus FCM token")
+	}
+
+	u.Log.Infof("FCM token berhasil dihapus untuk user %s", userID)
 	return nil
 }
 

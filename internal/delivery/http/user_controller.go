@@ -323,3 +323,24 @@ func (c *UserController) UpdateFCMToken(ctx fiber.Ctx) error {
 		Data:    nil,
 	})
 }
+
+func (c *UserController) DeleteFCMToken(ctx fiber.Ctx) error {
+	userID, ok := ctx.Locals("user_id").(string)
+	if !ok || userID == "" {
+		return ctx.Status(fiber.StatusUnauthorized).JSON(model.WebResponse[any]{
+			Success: false,
+			Message: "Unauthorized",
+			Errors:  "unauthorized",
+		})
+	}
+
+	if err := c.UseCase.DeleteFCMToken(ctx.Context(), userID); err != nil {
+		return err
+	}
+
+	return ctx.Status(fiber.StatusOK).JSON(model.WebResponse[any]{
+		Success: true,
+		Message: "FCM token berhasil dihapus",
+		Data:    nil,
+	})
+}
