@@ -28,7 +28,6 @@ func Bootstrap(config *BootstrapConfig) {
 	// Auto migrate entities
 	if err := config.DB.AutoMigrate(
 		&entity.User{},
-		&entity.PasswordReset{},
 		&entity.Story{},
 		&entity.Job{},
 		&entity.Application{},
@@ -48,7 +47,6 @@ func Bootstrap(config *BootstrapConfig) {
 
 	// Setup repositories
 	userRepository := repository.NewUserRepository(config.Log)
-	passwordResetRepository := repository.NewPasswordResetRepository(config.Log)
 	storyRepository := repository.NewStoryRepository(config.Log)
 	jobRepository := repository.NewJobRepository(config.Log)
 	applicationRepository := repository.NewApplicationRepository(config.Log)
@@ -56,7 +54,6 @@ func Bootstrap(config *BootstrapConfig) {
 	adminStatisticsRepository := repository.NewAdminStatisticsRepository(config.Log)
 
 	// Setup services
-	mailService := service.NewMailService(config.Config, config.Log)
 	fcmService := service.NewFCMService(config.Config, config.Log)
 	mlService := service.NewMLService(config.Config, config.Log)
 	recommendationUseCase := usecase.NewRecommendationUseCase(config.DB, config.Log, storyRepository, jobRepository, mlService)
@@ -69,8 +66,6 @@ func Bootstrap(config *BootstrapConfig) {
 		config.Validate,
 		config.Config,
 		userRepository,
-		passwordResetRepository,
-		mailService,
 		fcmService,
 	)
 	mahasiswaUseCase := usecase.NewMahasiswaUseCase(config.DB, config.Log, config.Validate, userRepository)

@@ -27,7 +27,7 @@ func main() {
 	db := config.NewDatabase(viperConfig, log)
 
 	// Pastikan migrasi tabel siap
-	if err := db.AutoMigrate(&entity.User{}, &entity.PasswordReset{}); err != nil {
+	if err := db.AutoMigrate(&entity.User{}); err != nil {
 		log.Fatalf("Gagal melakukan auto migrate: %v", err)
 	}
 

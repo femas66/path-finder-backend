@@ -37,7 +37,6 @@ func TestStoryCreate(t *testing.T) {
 		db.Exec("DELETE FROM applications")
 		db.Exec("DELETE FROM jobs")
 		db.Exec("DELETE FROM stories")
-		db.Exec("DELETE FROM password_resets")
 		db.Exec("DELETE FROM users")
 	}
 	cleanDB()

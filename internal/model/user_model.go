@@ -300,35 +300,22 @@ type LoginResponse struct {
 	User  UserResponse `json:"user"`
 }
 
-type ForgotPasswordRequest struct {
-	Email string `json:"email" validate:"required,email,max=100"`
-}
-
-type ForgotPasswordResponse struct {
-	Email string `json:"email"`
-}
-
-type VerifyResetCodeRequest struct {
-	Email string `json:"email" validate:"required,email,max=100"`
-	Code  string `json:"code" validate:"required,len=6"`
-}
-
-type VerifyResetCodeResponse struct {
-	Email string `json:"email"`
-	Valid bool   `json:"valid"`
-}
-
-type ResetPasswordRequest struct {
-	Email           string `json:"email" validate:"required,email,max=100"`
-	Code            string `json:"code" validate:"required,len=6"`
-	Password        string `json:"password" validate:"required,min=6,max=100"`
-	ConfirmPassword string `json:"confirm_password" validate:"required,eqfield=Password"`
-}
-
 type VerifyUserRequest struct {
 	Token string `validate:"required,max=100"`
 }
 
 type UpdateFCMTokenRequest struct {
 	FCMToken string `json:"fcm_token" validate:"required,min=10,max=500"`
+}
+
+type SearchAdminUsersRequest struct {
+	Page   int    `json:"page"`
+	Size   int    `json:"size"`
+	Search string `json:"search"`
+	Role   string `json:"role" validate:"omitempty,oneof=admin mitra mahasiswa"`
+}
+
+type AdminUpdatePasswordRequest struct {
+	Password        string `json:"password" validate:"required,min=6,max=100"`
+	ConfirmPassword string `json:"confirm_password" validate:"required,eqfield=Password"`
 }

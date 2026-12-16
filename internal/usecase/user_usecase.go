@@ -2,17 +2,15 @@ package usecase
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
-	"fmt"
 	"haji-koding/path-finder/internal/authconfig"
 	"haji-koding/path-finder/internal/entity"
 	"haji-koding/path-finder/internal/model"
 	"haji-koding/path-finder/internal/model/converter"
 	"haji-koding/path-finder/internal/repository"
 	"haji-koding/path-finder/internal/service"
+	"math"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"github.com/go-playground/validator/v10"
@@ -26,14 +24,12 @@ import (
 )
 
 type UserUseCase struct {
-	DB                      *gorm.DB
-	Log                     *logrus.Logger
-	Validate                *validator.Validate
-	Viper                   *viper.Viper
-	UserRepository          *repository.UserRepository
-	PasswordResetRepository *repository.PasswordResetRepository
-	MailService             service.MailService
-	FCMService              service.FCMService
+	DB             *gorm.DB
+	Log            *logrus.Logger
+	Validate       *validator.Validate
+	Viper          *viper.Viper
+	UserRepository *repository.UserRepository
+	FCMService     service.FCMService
 }
 
 func NewUserUseCase(
@@ -42,18 +38,14 @@ func NewUserUseCase(
 	validate *validator.Validate,
 	viperConfig *viper.Viper,
 	userRepo *repository.UserRepository,
-	passwordResetRepo *repository.PasswordResetRepository,
-	mailService service.MailService,
 	fcmService ...service.FCMService,
 ) *UserUseCase {
 	uc := &UserUseCase{
-		DB:                      db,
-		Log:                     logger,
-		Validate:                validate,
-		Viper:                   viperConfig,
-		UserRepository:          userRepo,
-		PasswordResetRepository: passwordResetRepo,
-		MailService:             mailService,
+		DB:             db,
+		Log:            logger,
+		Validate:       validate,
+		Viper:          viperConfig,
+		UserRepository: userRepo,
 	}
 	if len(fcmService) > 0 {
 		uc.FCMService = fcmService[0]
@@ -167,161 +159,6 @@ func (u *UserUseCase) Login(ctx context.Context, request *model.LoginUserRequest
 	}
 
 	return converter.UserToLoginResponse(user, tokenString), nil
-}
-
-func (u *UserUseCase) ForgotPassword(ctx context.Context, request *model.ForgotPasswordRequest) (*model.ForgotPasswordResponse, error) {
-	if err := u.Validate.Struct(request); err != nil {
-		u.Log.Warnf("Invalid forgot password request: %v", err)
-		return nil, fiber.NewError(fiber.StatusBadRequest, err.Error())
-	}
-
-	user := new(entity.User)
-	err := u.UserRepository.FindByEmail(u.DB.WithContext(ctx), user, request.Email)
-	if err != nil {
-		u.Log.Warnf("User not found for email %s: %v", request.Email, err)
-		return nil, fiber.NewError(fiber.StatusNotFound, "email tidak ditemukan")
-	}
-
-	// Cek apakah ada permintaan OTP yang baru saja dibuat untuk email ini (cooldown 60 detik)
-	existingReset := new(entity.PasswordReset)
-	if err := u.PasswordResetRepository.FindLatestByEmail(u.DB.WithContext(ctx), existingReset, request.Email); err == nil {
-		if time.Since(existingReset.CreatedAt) < 60*time.Second {
-			remainingSeconds := int(60 - time.Since(existingReset.CreatedAt).Seconds())
-			u.Log.Warnf("Forgot password cooldown active for %s (%d seconds remaining)", request.Email, remainingSeconds)
-			return nil, fiber.NewError(fiber.StatusTooManyRequests, fmt.Sprintf("Harap tunggu %d detik sebelum meminta kode baru lagi", remainingSeconds))
-		}
-	}
-
-	// Hapus kode reset lama untuk email ini jika ada
-	_ = u.PasswordResetRepository.DeleteByEmail(u.DB.WithContext(ctx), request.Email)
-
-	// Buat 6-digit kode OTP
-	code, err := generateRandomCode(6)
-	if err != nil {
-		u.Log.Errorf("Failed to generate OTP code: %v", err)
-		return nil, fiber.NewError(fiber.StatusInternalServerError, "gagal membuat kode verifikasi")
-	}
-
-	passwordReset := &entity.PasswordReset{
-		ID:        uuid.New().String(),
-		Email:     request.Email,
-		Code:      code,
-		Attempts:  0,
-		ExpiredAt: time.Now().Add(15 * time.Minute),
-	}
-
-	if err := u.PasswordResetRepository.Create(u.DB.WithContext(ctx), passwordReset); err != nil {
-		u.Log.Errorf("Failed to save password reset code: %v", err)
-		return nil, fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan kode verifikasi")
-	}
-
-	// Kirim email secara asynchronous agar waktu respons API sangat cepat (< 10ms)
-	emailSubject := "Kode Verifikasi Lupa Password - Path Finder"
-	emailBody := fmt.Sprintf(`
-		<div style="font-family: Arial, sans-serif; padding: 20px;">
-			<h2>Kode Verifikasi Lupa Password</h2>
-			<p>Halo <strong>%s</strong>,</p>
-			<p>Kami menerima permintaan untuk mereset password akun Anda. Berikut adalah kode verifikasi Anda:</p>
-			<div style="font-size: 24px; font-weight: bold; letter-spacing: 5px; color: #2563eb; padding: 10px 0;">
-				%s
-			</div>
-			<p>Kode ini berlaku selama <strong>15 menit</strong>. Jangan bagikan kode ini kepada siapa pun.</p>
-			<p>Jika Anda tidak merasa meminta reset password, abaikan email ini.</p>
-		</div>
-	`, user.Name, code)
-
-	u.MailService.SendEmailAsync(request.Email, emailSubject, emailBody)
-
-	return converter.UserToForgotPasswordResponse(request.Email), nil
-}
-
-func (u *UserUseCase) VerifyResetCode(ctx context.Context, request *model.VerifyResetCodeRequest) (*model.VerifyResetCodeResponse, error) {
-	if err := u.Validate.Struct(request); err != nil {
-		u.Log.Warnf("Invalid verify reset code request: %v", err)
-		return nil, fiber.NewError(fiber.StatusBadRequest, err.Error())
-	}
-
-	reset := new(entity.PasswordReset)
-	err := u.PasswordResetRepository.FindLatestByEmail(u.DB.WithContext(ctx), reset, request.Email)
-	if err != nil {
-		u.Log.Warnf("Reset code not found for email %s: %v", request.Email, err)
-		return nil, fiber.NewError(fiber.StatusBadRequest, "kode verifikasi tidak ditemukan atau tidak valid")
-	}
-
-	if time.Now().After(reset.ExpiredAt) {
-		_ = u.PasswordResetRepository.DeleteByEmail(u.DB.WithContext(ctx), request.Email)
-		return nil, fiber.NewError(fiber.StatusBadRequest, "kode verifikasi telah kedaluwarsa")
-	}
-
-	if reset.Code != request.Code {
-		reset.Attempts++
-		if reset.Attempts >= 5 {
-			_ = u.PasswordResetRepository.DeleteByEmail(u.DB.WithContext(ctx), request.Email)
-			u.Log.Warnf("Too many failed attempts for email %s, reset code invalidated", request.Email)
-			return nil, fiber.NewError(fiber.StatusBadRequest, "terlalu banyak percobaan kode yang salah, kode telah dibatalkan")
-		}
-		_ = u.PasswordResetRepository.Update(u.DB.WithContext(ctx), reset)
-		return nil, fiber.NewError(fiber.StatusBadRequest, "kode verifikasi salah")
-	}
-
-	return &model.VerifyResetCodeResponse{
-		Email: request.Email,
-		Valid: true,
-	}, nil
-}
-
-func (u *UserUseCase) ResetPassword(ctx context.Context, request *model.ResetPasswordRequest) error {
-	if err := u.Validate.Struct(request); err != nil {
-		u.Log.Warnf("Invalid reset password request: %v", err)
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
-	}
-
-	reset := new(entity.PasswordReset)
-	err := u.PasswordResetRepository.FindLatestByEmail(u.DB.WithContext(ctx), reset, request.Email)
-	if err != nil {
-		u.Log.Warnf("Invalid reset code during password reset for email %s: %v", request.Email, err)
-		return fiber.NewError(fiber.StatusBadRequest, "kode verifikasi tidak valid atau salah")
-	}
-
-	if time.Now().After(reset.ExpiredAt) {
-		_ = u.PasswordResetRepository.DeleteByEmail(u.DB.WithContext(ctx), request.Email)
-		return fiber.NewError(fiber.StatusBadRequest, "kode verifikasi telah kedaluwarsa")
-	}
-
-	if reset.Code != request.Code {
-		reset.Attempts++
-		if reset.Attempts >= 5 {
-			_ = u.PasswordResetRepository.DeleteByEmail(u.DB.WithContext(ctx), request.Email)
-			u.Log.Warnf("Too many failed attempts during reset password for %s, reset code invalidated", request.Email)
-			return fiber.NewError(fiber.StatusBadRequest, "terlalu banyak percobaan kode yang salah, kode telah dibatalkan")
-		}
-		_ = u.PasswordResetRepository.Update(u.DB.WithContext(ctx), reset)
-		return fiber.NewError(fiber.StatusBadRequest, "kode verifikasi salah")
-	}
-
-	user := new(entity.User)
-	err = u.UserRepository.FindByEmail(u.DB.WithContext(ctx), user, request.Email)
-	if err != nil {
-		u.Log.Warnf("User not found for email %s: %v", request.Email, err)
-		return fiber.NewError(fiber.StatusNotFound, "user tidak ditemukan")
-	}
-
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
-	if err != nil {
-		u.Log.Errorf("Failed to hash password: %v", err)
-		return fiber.NewError(fiber.StatusInternalServerError, "gagal memproses password baru")
-	}
-
-	user.Password = string(hashedPassword)
-	if err := u.UserRepository.Update(u.DB.WithContext(ctx), user); err != nil {
-		u.Log.Errorf("Failed to update user password: %v", err)
-		return fiber.NewError(fiber.StatusInternalServerError, "gagal memperbarui password")
-	}
-
-	// Hapus semua record password_resets untuk email ini
-	_ = u.PasswordResetRepository.DeleteByEmail(u.DB.WithContext(ctx), request.Email)
-
-	return nil
 }
 
 func (u *UserUseCase) Current(ctx context.Context, userID string) (*model.UserResponse, error) {
@@ -562,14 +399,88 @@ func (u *UserUseCase) DeleteFCMToken(ctx context.Context, userID string) error {
 	return nil
 }
 
-func generateRandomCode(length int) (string, error) {
-	const digits = "0123456789"
-	b := make([]byte, length)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
+func (u *UserUseCase) AdminListUsers(ctx context.Context, request *model.SearchAdminUsersRequest) ([]*model.UserResponse, *model.PageMetadata, error) {
+	if request == nil {
+		request = &model.SearchAdminUsersRequest{}
 	}
-	for i := range b {
-		b[i] = digits[b[i]%byte(len(digits))]
+	request.Role = strings.ToLower(strings.TrimSpace(request.Role))
+	request.Search = strings.TrimSpace(request.Search)
+
+	if err := u.Validate.Struct(request); err != nil {
+		u.Log.Warnf("Invalid admin list users request: %v", err)
+		return nil, nil, fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
-	return string(b), nil
+
+	if request.Page <= 0 {
+		request.Page = 1
+	}
+	if request.Size <= 0 {
+		request.Size = 10
+	}
+	if request.Size > 100 {
+		request.Size = 100
+	}
+	if request.Page > 100000 || request.Page-1 > int(^uint(0)>>1)/request.Size {
+		return nil, nil, fiber.NewError(fiber.StatusBadRequest, "page terlalu besar")
+	}
+
+	var users []entity.User
+	total, err := u.UserRepository.FindAllUsers(u.DB.WithContext(ctx), &users, request.Page, request.Size, request.Search, request.Role)
+	if err != nil {
+		u.Log.Errorf("Failed to list users: %v", err)
+		return nil, nil, fiber.NewError(fiber.StatusInternalServerError, "gagal mengambil daftar pengguna")
+	}
+
+	totalPage := int64(math.Ceil(float64(total) / float64(request.Size)))
+	paging := &model.PageMetadata{
+		Page:      request.Page,
+		Size:      request.Size,
+		TotalItem: total,
+		TotalPage: totalPage,
+	}
+
+	return converter.UsersToResponses(users), paging, nil
+}
+
+func (u *UserUseCase) AdminGetUser(ctx context.Context, id string) (*model.UserResponse, error) {
+	user := new(entity.User)
+	if err := u.UserRepository.FindById(u.DB.WithContext(ctx), user, id); err != nil {
+		u.Log.Warnf("User not found with id %s: %v", id, err)
+		return nil, fiber.NewError(fiber.StatusNotFound, "pengguna tidak ditemukan")
+	}
+
+	return converter.UserToResponse(user), nil
+}
+
+func (u *UserUseCase) AdminUpdateUserPassword(ctx context.Context, id string, request *model.AdminUpdatePasswordRequest) (*model.UserResponse, error) {
+	if request == nil {
+		return nil, fiber.NewError(fiber.StatusBadRequest, "permintaan tidak valid")
+	}
+	if err := u.Validate.Struct(request); err != nil {
+		u.Log.Warnf("Invalid admin update password request: %v", err)
+		return nil, fiber.NewError(fiber.StatusBadRequest, err.Error())
+	}
+	if request.Password != request.ConfirmPassword {
+		return nil, fiber.NewError(fiber.StatusBadRequest, "konfirmasi password tidak cocok")
+	}
+
+	user := new(entity.User)
+	if err := u.UserRepository.FindById(u.DB.WithContext(ctx), user, id); err != nil {
+		u.Log.Warnf("User not found with id %s: %v", id, err)
+		return nil, fiber.NewError(fiber.StatusNotFound, "pengguna tidak ditemukan")
+	}
+
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
+	if err != nil {
+		u.Log.Errorf("Failed to hash password for user %s: %v", id, err)
+		return nil, fiber.NewError(fiber.StatusInternalServerError, "gagal mengenkripsi password")
+	}
+
+	user.Password = string(hashedPassword)
+	if err := u.UserRepository.Update(u.DB.WithContext(ctx), user); err != nil {
+		u.Log.Errorf("Failed to update password for user %s: %v", id, err)
+		return nil, fiber.NewError(fiber.StatusInternalServerError, "gagal memperbarui password pengguna")
+	}
+
+	return converter.UserToResponse(user), nil
 }

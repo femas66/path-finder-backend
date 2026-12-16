@@ -1,6 +1,8 @@
 package http
 
 import (
+	"strconv"
+
 	"haji-koding/path-finder/internal/model"
 	"haji-koding/path-finder/internal/usecase"
 
@@ -63,74 +65,6 @@ func (c *UserController) Login(ctx fiber.Ctx) error {
 		Success: true,
 		Message: "Login berhasil",
 		Data:    response,
-	})
-}
-
-func (c *UserController) ForgotPassword(ctx fiber.Ctx) error {
-	request := new(model.ForgotPasswordRequest)
-	if err := ctx.Bind().Body(request); err != nil {
-		c.Log.Warnf("Failed to parse forgot password request body: %v", err)
-		return ctx.Status(fiber.StatusBadRequest).JSON(model.WebResponse[any]{
-			Success: false,
-			Message: "Permintaan tidak valid",
-			Errors:  err.Error(),
-		})
-	}
-
-	response, err := c.UseCase.ForgotPassword(ctx.Context(), request)
-	if err != nil {
-		return err
-	}
-
-	return ctx.Status(fiber.StatusOK).JSON(model.WebResponse[*model.ForgotPasswordResponse]{
-		Success: true,
-		Message: "Kode verifikasi telah dikirim ke email",
-		Data:    response,
-	})
-}
-
-func (c *UserController) VerifyResetCode(ctx fiber.Ctx) error {
-	request := new(model.VerifyResetCodeRequest)
-	if err := ctx.Bind().Body(request); err != nil {
-		c.Log.Warnf("Failed to parse verify reset code request body: %v", err)
-		return ctx.Status(fiber.StatusBadRequest).JSON(model.WebResponse[any]{
-			Success: false,
-			Message: "Permintaan tidak valid",
-			Errors:  err.Error(),
-		})
-	}
-
-	response, err := c.UseCase.VerifyResetCode(ctx.Context(), request)
-	if err != nil {
-		return err
-	}
-
-	return ctx.Status(fiber.StatusOK).JSON(model.WebResponse[*model.VerifyResetCodeResponse]{
-		Success: true,
-		Message: "Kode verifikasi valid",
-		Data:    response,
-	})
-}
-
-func (c *UserController) ResetPassword(ctx fiber.Ctx) error {
-	request := new(model.ResetPasswordRequest)
-	if err := ctx.Bind().Body(request); err != nil {
-		c.Log.Warnf("Failed to parse reset password request body: %v", err)
-		return ctx.Status(fiber.StatusBadRequest).JSON(model.WebResponse[any]{
-			Success: false,
-			Message: "Permintaan tidak valid",
-			Errors:  err.Error(),
-		})
-	}
-
-	if err := c.UseCase.ResetPassword(ctx.Context(), request); err != nil {
-		return err
-	}
-
-	return ctx.Status(fiber.StatusOK).JSON(model.WebResponse[any]{
-		Success: true,
-		Message: "Password berhasil diubah, silakan login dengan password baru",
-		Data:    nil,
 	})
 }
 
@@ -342,5 +276,69 @@ func (c *UserController) DeleteFCMToken(ctx fiber.Ctx) error {
 		Success: true,
 		Message: "FCM token berhasil dihapus",
 		Data:    nil,
+	})
+}
+
+func (c *UserController) AdminListUsers(ctx fiber.Ctx) error {
+	page, _ := strconv.Atoi(ctx.Query("page", "1"))
+	size, _ := strconv.Atoi(ctx.Query("size", "10"))
+	search := ctx.Query("search", "")
+	role := ctx.Query("role", "")
+
+	request := &model.SearchAdminUsersRequest{
+		Page:   page,
+		Size:   size,
+		Search: search,
+		Role:   role,
+	}
+
+	responses, paging, err := c.UseCase.AdminListUsers(ctx.Context(), request)
+	if err != nil {
+		return err
+	}
+
+	return ctx.Status(fiber.StatusOK).JSON(model.WebResponse[[]*model.UserResponse]{
+		Success: true,
+		Message: "Berhasil mengambil daftar pengguna",
+		Data:    responses,
+		Paging:  paging,
+	})
+}
+
+func (c *UserController) AdminGetUser(ctx fiber.Ctx) error {
+	id := ctx.Params("id")
+	response, err := c.UseCase.AdminGetUser(ctx.Context(), id)
+	if err != nil {
+		return err
+	}
+
+	return ctx.Status(fiber.StatusOK).JSON(model.WebResponse[*model.UserResponse]{
+		Success: true,
+		Message: "Berhasil mengambil data pengguna",
+		Data:    response,
+	})
+}
+
+func (c *UserController) AdminUpdateUserPassword(ctx fiber.Ctx) error {
+	id := ctx.Params("id")
+	request := new(model.AdminUpdatePasswordRequest)
+	if err := ctx.Bind().Body(request); err != nil {
+		c.Log.Warnf("Failed to parse admin update password request body: %v", err)
+		return ctx.Status(fiber.StatusBadRequest).JSON(model.WebResponse[any]{
+			Success: false,
+			Message: "Permintaan tidak valid",
+			Errors:  err.Error(),
+		})
+	}
+
+	response, err := c.UseCase.AdminUpdateUserPassword(ctx.Context(), id, request)
+	if err != nil {
+		return err
+	}
+
+	return ctx.Status(fiber.StatusOK).JSON(model.WebResponse[*model.UserResponse]{
+		Success: true,
+		Message: "Password pengguna berhasil diperbarui",
+		Data:    response,
 	})
 }

@@ -33,7 +33,7 @@ func TestFCMTokenRouteAuthAndValidation(t *testing.T) {
 	authMiddleware := middleware.NewAuth(v)
 
 	fcmService := service.NewFCMService(v, logger)
-	userUseCase := usecase.NewUserUseCase(nil, logger, config.NewValidator(), v, nil, nil, nil, fcmService)
+	userUseCase := usecase.NewUserUseCase(nil, logger, config.NewValidator(), v, nil, fcmService)
 	userController := controller.NewUserController(userUseCase, logger)
 
 	routes := route.RouteConfig{
@@ -63,7 +63,7 @@ func TestFCMTokenRouteAuthAndValidation(t *testing.T) {
 	t.Run("Validation error on too short token", func(t *testing.T) {
 		// Even if bypass auth via synthetic header or test route, validator catches invalid token length
 		validator := config.NewValidator()
-		userUseCase := usecase.NewUserUseCase(nil, logger, validator, v, nil, nil, nil, fcmService)
+		userUseCase := usecase.NewUserUseCase(nil, logger, validator, v, nil, fcmService)
 		err := userUseCase.UpdateFCMToken(t.Context(), "user-id", nil)
 		require.Error(t, err)
 	})
@@ -265,7 +265,7 @@ func TestApplicationStatusFCMNotification(t *testing.T) {
 	})
 
 	t.Run("UpdateFCMToken and DeleteFCMToken isolate shared device tokens", func(t *testing.T) {
-		userUseCase := usecase.NewUserUseCase(db, log, validate, viperConfig, userRepo, nil, nil, nil)
+		userUseCase := usecase.NewUserUseCase(db, log, validate, viperConfig, userRepo)
 		mhs1, _ := createApp("")
 		mhs2, _ := createApp("")
 

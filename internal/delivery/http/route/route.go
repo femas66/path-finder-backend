@@ -39,19 +39,11 @@ func (c *RouteConfig) SetupGuestRoute() {
 	}
 
 	if c.UserController != nil {
-		limiterMiddleware := middleware.NewRateLimiter(10, 1*time.Minute)
-
 		c.App.Post("/api/users/register", c.UserController.Register)
 		c.App.Post("/api/users/login", c.UserController.Login)
-		c.App.Post("/api/users/forgot-password", limiterMiddleware, c.UserController.ForgotPassword)
-		c.App.Post("/api/users/verify-reset-code", limiterMiddleware, c.UserController.VerifyResetCode)
-		c.App.Post("/api/users/reset-password", limiterMiddleware, c.UserController.ResetPassword)
 
 		c.App.Post("/api/auth/register", c.UserController.Register)
 		c.App.Post("/api/auth/login", c.UserController.Login)
-		c.App.Post("/api/auth/forgot-password", limiterMiddleware, c.UserController.ForgotPassword)
-		c.App.Post("/api/auth/verify-reset-code", limiterMiddleware, c.UserController.VerifyResetCode)
-		c.App.Post("/api/auth/reset-password", limiterMiddleware, c.UserController.ResetPassword)
 	}
 
 	if c.MitraInvitationController != nil {
@@ -96,6 +88,10 @@ func (c *RouteConfig) SetupAuthRoute() {
 		// Endpoint khusus role Admin
 		if c.AdminMiddleware != nil {
 			c.App.Get("/api/admin/dashboard", c.AuthMiddleware, c.AdminMiddleware, c.UserController.AdminDashboard)
+			c.App.Get("/api/admin/users", c.AuthMiddleware, c.AdminMiddleware, c.UserController.AdminListUsers)
+			c.App.Get("/api/admin/users/:id", c.AuthMiddleware, c.AdminMiddleware, c.UserController.AdminGetUser)
+			c.App.Patch("/api/admin/users/:id/password", c.AuthMiddleware, c.AdminMiddleware, c.UserController.AdminUpdateUserPassword)
+			c.App.Put("/api/admin/users/:id/password", c.AuthMiddleware, c.AdminMiddleware, c.UserController.AdminUpdateUserPassword)
 
 			if c.AdminMahasiswaController != nil {
 				c.App.Post("/api/admin/mahasiswa", c.AuthMiddleware, c.AdminMiddleware, c.AdminMahasiswaController.Create)

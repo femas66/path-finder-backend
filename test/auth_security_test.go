@@ -28,7 +28,7 @@ import (
 func TestPublicRegistrationRejectsAdmin(t *testing.T) {
 	// No DB: forbidden registration must fail before any persistence access.
 	logger := config.NewLogger()
-	userUseCase := usecase.NewUserUseCase(nil, logger, config.NewValidator(), nil, nil, nil, nil)
+	userUseCase := usecase.NewUserUseCase(nil, logger, config.NewValidator(), nil, nil)
 	app := config.NewFiber(viper.New())
 	routes := route.RouteConfig{App: app, UserController: controller.NewUserController(userUseCase, logger)}
 	routes.SetupGuestRoute()
@@ -48,7 +48,7 @@ func TestPublicRegistrationRejectsAdmin(t *testing.T) {
 
 func TestPublicRegistrationRejectsMitra(t *testing.T) {
 	logger := config.NewLogger()
-	userUseCase := usecase.NewUserUseCase(nil, logger, config.NewValidator(), nil, nil, nil, nil)
+	userUseCase := usecase.NewUserUseCase(nil, logger, config.NewValidator(), nil, nil)
 	app := config.NewFiber(viper.New())
 	routes := route.RouteConfig{App: app, UserController: controller.NewUserController(userUseCase, logger)}
 	routes.SetupGuestRoute()
@@ -101,7 +101,7 @@ func TestAuthRejectsMissingSecret(t *testing.T) {
 
 func TestLoginRejectsMissingSecret(t *testing.T) {
 	logger := config.NewLogger()
-	userUseCase := usecase.NewUserUseCase(nil, logger, config.NewValidator(), viper.New(), nil, nil, nil)
+	userUseCase := usecase.NewUserUseCase(nil, logger, config.NewValidator(), viper.New(), nil)
 	_, err := userUseCase.Login(context.Background(), &model.LoginUserRequest{
 		Email: "user@example.com", Password: "password123",
 	})

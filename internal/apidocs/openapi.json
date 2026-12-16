@@ -3,7 +3,7 @@
   "info": {
     "title": "PathFinder API",
     "version": "1.0.0",
-    "description": "Kontrak statis backend Go Fiber berdasarkan route, controller, model, dan usecase saat ini. Role admin mengelola mahasiswa; mitra mengelola profil mitra (perusahaan adalah alias); mahasiswa mengelola profil mahasiswa. Cerita khusus role mahasiswa. POST /api/recommendations tersedia khusus mahasiswa, inferensi ML nyata tanpa penyimpanan hasil. Admin tidak otomatis mewarisi akses role lain. Endpoint alias dipertahankan dengan operationId unik. Endpoint hanya didaftarkan bila controller dan middleware terkait tersedia pada RouteConfig. Jobs mencakup katalog semua role login dan CRUD milik mitra; admin tidak mewarisi akses mitra. Verifikasi OTP dan reset password tersedia beserta alias auth. Request JSON didokumentasikan; batas format URL/upload mengikuti endpoint; source_url pada create/update jobs wajib http/https dengan hostname atau kosong. Validasi omitempty pada string mengabaikan nilai kosong. Error memakai WebResponse dengan errors string; recommendation handler mengisi data dengan objek RecommendationResponse zero value, middleware dapat memakai data=null. Error level transport/framework (misalnya body limit/content type) dapat berbeda dari status domain yang tercantum."
+    "description": "Kontrak statis backend Go Fiber berdasarkan route, controller, model, dan usecase saat ini. Role admin mengelola mahasiswa, undangan mitra, serta pengaturan password semua pengguna; mitra mengelola profil mitra (perusahaan adalah alias); mahasiswa mengelola profil mahasiswa. Cerita khusus role mahasiswa. POST /api/recommendations tersedia khusus mahasiswa, inferensi ML nyata tanpa penyimpanan hasil. Admin tidak otomatis mewarisi akses role lain. Endpoint alias dipertahankan dengan operationId unik. Notifikasi hanya menggunakan FCM tanpa pengiriman email."
   },
   "servers": [
     {
@@ -18,7 +18,7 @@
     },
     {
       "name": "Auth",
-      "description": "Registrasi, login, pengiriman dan verifikasi kode lupa password, serta reset password beserta alias."
+      "description": "Registrasi dan login beserta alias."
     },
     {
       "name": "Users",
@@ -26,7 +26,7 @@
     },
     {
       "name": "Admin",
-      "description": "Khusus admin: dashboard dan pengelolaan mahasiswa."
+      "description": "Khusus admin: dashboard, statistik, undangan mitra, pengelolaan mahasiswa, serta manajemen password semua pengguna."
     },
     {
       "name": "Mitra",
@@ -165,129 +165,6 @@
         }
       }
     },
-    "/api/users/forgot-password": {
-      "post": {
-        "tags": [
-          "Auth"
-        ],
-        "summary": "Kirim kode lupa password",
-        "operationId": "forgotPasswordUsers",
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "Kode verifikasi telah dikirim ke email",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ForgotPasswordWebResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/400"
-          },
-          "404": {
-            "$ref": "#/components/responses/404"
-          },
-          "500": {
-            "$ref": "#/components/responses/500"
-          }
-        },
-        "description": "Membuat OTP 6 digit, berlaku 15 menit; menghapus kode lama, mengirim email asinkron. Dilindungi rate limiter untuk mencegah brute-force tebak email. HTTP 200 bukan bukti email berhasil diterima. Email tidak dikenal: 404 \"email tidak ditemukan\". Kode tidak dikembalikan.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ForgotPasswordRequest"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/users/verify-reset-code": {
-      "post": {
-        "tags": [
-          "Auth"
-        ],
-        "summary": "Verifikasi kode lupa password",
-        "operationId": "verifyResetCodeUsers",
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "Kode verifikasi valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VerifyResetCodeWebResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/400"
-          },
-          "500": {
-            "$ref": "#/components/responses/500"
-          }
-        },
-        "description": "Memverifikasi apakah kode OTP 6 digit valid, belum kedaluwarsa, dan belum melebihi batas percobaan gagal.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VerifyResetCodeRequest"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/users/reset-password": {
-      "post": {
-        "tags": [
-          "Auth"
-        ],
-        "summary": "Reset password dengan kode verifikasi",
-        "operationId": "resetPasswordUsers",
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "Password berhasil diubah",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResetPasswordWebResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/400"
-          },
-          "404": {
-            "$ref": "#/components/responses/404"
-          },
-          "500": {
-            "$ref": "#/components/responses/500"
-          }
-        },
-        "description": "Mereset password user dengan kode OTP yang valid. Setelah berhasil, seluruh kode OTP untuk email tersebut dihapus.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResetPasswordRequest"
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/auth/register": {
       "post": {
         "tags": [
@@ -366,129 +243,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/LoginUserRequest"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/auth/forgot-password": {
-      "post": {
-        "tags": [
-          "Auth"
-        ],
-        "summary": "Kirim kode lupa password (alias)",
-        "operationId": "forgotPasswordAuth",
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "Kode verifikasi telah dikirim ke email",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ForgotPasswordWebResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/400"
-          },
-          "404": {
-            "$ref": "#/components/responses/404"
-          },
-          "500": {
-            "$ref": "#/components/responses/500"
-          }
-        },
-        "description": "Membuat OTP 6 digit, berlaku 15 menit; menghapus kode lama, mengirim email asinkron. Dilindungi rate limiter untuk mencegah brute-force tebak email. HTTP 200 bukan bukti email berhasil diterima. Email tidak dikenal: 404 \"email tidak ditemukan\". Kode tidak dikembalikan. Alias /api/users dengan handler dan kontrak identik.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ForgotPasswordRequest"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/auth/verify-reset-code": {
-      "post": {
-        "tags": [
-          "Auth"
-        ],
-        "summary": "Verifikasi kode lupa password (alias)",
-        "operationId": "verifyResetCodeAuth",
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "Kode verifikasi valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VerifyResetCodeWebResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/400"
-          },
-          "500": {
-            "$ref": "#/components/responses/500"
-          }
-        },
-        "description": "Alias /api/users/verify-reset-code dengan handler dan kontrak identik.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VerifyResetCodeRequest"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/auth/reset-password": {
-      "post": {
-        "tags": [
-          "Auth"
-        ],
-        "summary": "Reset password dengan kode verifikasi (alias)",
-        "operationId": "resetPasswordAuth",
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "Password berhasil diubah",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResetPasswordWebResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/400"
-          },
-          "404": {
-            "$ref": "#/components/responses/404"
-          },
-          "500": {
-            "$ref": "#/components/responses/500"
-          }
-        },
-        "description": "Alias /api/users/reset-password dengan handler dan kontrak identik.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResetPasswordRequest"
               }
             }
           }
@@ -3465,6 +3219,277 @@
           }
         }
       }
+    },
+    "/api/admin/users": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Daftar semua pengguna",
+        "operationId": "adminListUsers",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ],
+        "description": "Hanya role admin. Mengambil seluruh akun pengguna (admin, mitra, mahasiswa) dengan paginasi, pencarian nama/NIM/email, dan filter role opsional.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "Nomor halaman (default 1)."
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 10
+            },
+            "description": "Jumlah item per halaman (default 10, maks 100)."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            },
+            "description": "Pencarian pada name, nim, atau email."
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "mitra",
+                "mahasiswa"
+              ]
+            },
+            "description": "Filter berdasarkan role pengguna."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil mengambil daftar pengguna",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUsersListWebResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Detail pengguna",
+        "operationId": "adminGetUser",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ],
+        "description": "Hanya role admin. Mengambil detail pengguna berdasarkan ID untuk semua role.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID pengguna."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil mengambil data pengguna",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserWebResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{id}/password": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Atur atau ganti password pengguna",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ],
+        "description": "Hanya role admin. Mengatur atau mengganti password akun pengguna mana pun (admin, mitra, atau mahasiswa).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID pengguna target."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUpdatePasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password pengguna berhasil diperbarui",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserWebResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "operationId": "adminPatchUserPassword"
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Atur atau ganti password pengguna",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ],
+        "description": "Hanya role admin. Mengatur atau mengganti password akun pengguna mana pun (admin, mitra, atau mahasiswa).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID pengguna target."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUpdatePasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password pengguna berhasil diperbarui",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserWebResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "operationId": "adminPutUserPassword"
+      }
     }
   },
   "components": {
@@ -3632,101 +3657,6 @@
         "required": [
           "email",
           "password"
-        ]
-      },
-      "ForgotPasswordRequest": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "format": "email",
-            "maxLength": 100
-          }
-        },
-        "required": [
-          "email"
-        ]
-      },
-      "ForgotPasswordResponse": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "format": "email"
-          }
-        },
-        "required": [
-          "email"
-        ]
-      },
-      "VerifyResetCodeRequest": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "format": "email",
-            "maxLength": 100
-          },
-          "code": {
-            "type": "string",
-            "minLength": 6,
-            "maxLength": 6
-          }
-        },
-        "required": [
-          "email",
-          "code"
-        ]
-      },
-      "VerifyResetCodeResponse": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "format": "email"
-          },
-          "valid": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "email",
-          "valid"
-        ]
-      },
-      "ResetPasswordRequest": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "format": "email",
-            "maxLength": 100
-          },
-          "code": {
-            "type": "string",
-            "minLength": 6,
-            "maxLength": 6
-          },
-          "password": {
-            "type": "string",
-            "minLength": 6,
-            "maxLength": 100,
-            "format": "password",
-            "writeOnly": true
-          },
-          "confirm_password": {
-            "type": "string",
-            "minLength": 6,
-            "maxLength": 100,
-            "format": "password",
-            "writeOnly": true
-          }
-        },
-        "required": [
-          "email",
-          "code",
-          "password",
-          "confirm_password"
         ]
       },
       "UserResponse": {
@@ -4304,75 +4234,6 @@
           "success",
           "message",
           "data"
-        ]
-      },
-      "ForgotPasswordWebResponse": {
-        "type": "object",
-        "properties": {
-          "success": {
-            "type": "boolean",
-            "enum": [
-              true
-            ]
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/ForgotPasswordResponse"
-          }
-        },
-        "description": "Envelope sukses model.WebResponse; errors dan paging dihilangkan.",
-        "required": [
-          "success",
-          "message",
-          "data"
-        ]
-      },
-      "VerifyResetCodeWebResponse": {
-        "type": "object",
-        "properties": {
-          "success": {
-            "type": "boolean",
-            "enum": [
-              true
-            ]
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/VerifyResetCodeResponse"
-          }
-        },
-        "description": "Envelope sukses model.WebResponse untuk verifikasi kode OTP.",
-        "required": [
-          "success",
-          "message",
-          "data"
-        ]
-      },
-      "ResetPasswordWebResponse": {
-        "type": "object",
-        "properties": {
-          "success": {
-            "type": "boolean",
-            "enum": [
-              true
-            ]
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "type": "object",
-            "nullable": true
-          }
-        },
-        "description": "Envelope sukses model.WebResponse untuk reset password.",
-        "required": [
-          "success",
-          "message"
         ]
       },
       "DashboardWebResponse": {
@@ -5965,6 +5826,53 @@
           "message",
           "data"
         ]
+      },
+      "AdminUpdatePasswordRequest": {
+        "type": "object",
+        "required": [
+          "password",
+          "confirm_password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 100
+          },
+          "confirm_password": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 100
+          }
+        },
+        "description": "Payload admin untuk mengatur/mengganti password pengguna mana pun (admin, mitra, mahasiswa)."
+      },
+      "AdminUsersListWebResponse": {
+        "type": "object",
+        "required": [
+          "success",
+          "message",
+          "data"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "Berhasil mengambil daftar pengguna"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserResponse"
+            }
+          },
+          "paging": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
       }
     },
     "responses": {
