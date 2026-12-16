@@ -378,9 +378,11 @@ service ML tetap internal. Tidak ada klaim katalog/model deployment sudah siap.
 
 ## Batas cakupan
 
-Kontrak mencakup endpoint aktif, termasuk delapan operasi jobs dan alias
-auth/perusahaan. Dashboard saat ini hanya identitas login. Alur lupa password
-mencakup pengiriman kode OTP, verifikasi kode, dan reset password beserta alias
-`/api/auth/*`. Cerita dan `POST /api/recommendations` khusus role `mahasiswa`.
+Kontrak mencakup endpoint aktif, termasuk delapan operasi jobs, manajemen
+password semua pengguna oleh admin (`/api/admin/users`,
+`/api/admin/users/{id}`, `/api/admin/users/{id}/password`), dan alias
+auth/perusahaan. Dashboard saat ini hanya identitas login. Fitur lupa password
+dan pengiriman email telah dihapus (notifikasi hanya menggunakan FCM). Cerita
+dan `POST /api/recommendations` khusus role `mahasiswa`.
 Rekomendasi memakai ML nyata; kesiapan bergantung konfigurasi, artefak, consent
  eksplisit, dan kompatibilitas katalog. Tidak ada persistence atau route latest.

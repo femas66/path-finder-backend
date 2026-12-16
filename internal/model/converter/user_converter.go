@@ -35,8 +35,10 @@ func UserToLoginResponse(user *entity.User, token string) *model.LoginResponse {
 	}
 }
 
-func UserToForgotPasswordResponse(email string) *model.ForgotPasswordResponse {
-	return &model.ForgotPasswordResponse{
-		Email: email,
+func UsersToResponses(users []entity.User) []*model.UserResponse {
+	responses := make([]*model.UserResponse, len(users))
+	for i := range users {
+		responses[i] = UserToResponse(&users[i])
 	}
+	return responses
 }

@@ -10,7 +10,7 @@ import (
 )
 
 // NewRateLimiter membuat middleware rate limit per alamat IP klien
-// untuk mencegah brute-force tebak email maupun spamming kode OTP.
+// untuk mencegah brute-force maupun penyalahgunaan endpoint publik.
 func NewRateLimiter(max int, expiration time.Duration) fiber.Handler {
 	return limiter.New(limiter.Config{
 		Max:        max,

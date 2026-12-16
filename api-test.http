@@ -118,24 +118,7 @@ Authorization: Bearer {{mhsToken}}
 GET {{baseUrl}}/api/auth/me
 
 ### =====================================================================
-### 4. FORGOT PASSWORD
-### mail.host di config.json kosong, jadi OTP hanya dicetak di log server
-### ("[MAIL SIMULATOR]"), bukan dikirim ke email.
-### =====================================================================
-
-POST {{baseUrl}}/api/auth/forgot-password
-Content-Type: application/json
-
-{ "email": "mhs@test.com" }
-
-### [Negatif] Email tidak terdaftar -> 404
-POST {{baseUrl}}/api/auth/forgot-password
-Content-Type: application/json
-
-{ "email": "tidakada@test.com" }
-
-### =====================================================================
-### 5. ROLE: MAHASISWA
+### 4. ROLE: MAHASISWA
 ### =====================================================================
 
 GET {{baseUrl}}/api/mahasiswa/dashboard

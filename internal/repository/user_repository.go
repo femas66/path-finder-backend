@@ -76,3 +76,32 @@ func (r *UserRepository) FindAllMahasiswa(db *gorm.DB, users *[]entity.User, pag
 	err := query.Order("created_at DESC").Offset(offset).Limit(size).Find(users).Error
 	return total, err
 }
+
+func (r *UserRepository) FindAllUsers(db *gorm.DB, users *[]entity.User, page, size int, search, role string) (int64, error) {
+	query := db.Model(&entity.User{})
+
+	if role != "" {
+		query = query.Where("role = ?", role)
+	}
+
+	if search != "" {
+		escaped := strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(search)
+		s := "%" + escaped + "%"
+		query = query.Where("name ILIKE ? OR nim ILIKE ? OR email ILIKE ?", s, s, s)
+	}
+
+	var total int64
+	if err := query.Count(&total).Error; err != nil {
+		return 0, err
+	}
+
+	if page < 1 {
+		page = 1
+	}
+	if size < 1 {
+		size = 10
+	}
+	offset := (page - 1) * size
+	err := query.Order("created_at DESC").Offset(offset).Limit(size).Find(users).Error
+	return total, err
+}

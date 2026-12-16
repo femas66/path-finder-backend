@@ -29,12 +29,6 @@ func NewViper() *viper.Viper {
 	_ = config.BindEnv("database.name", "DB_NAME")
 	_ = config.BindEnv("database.sslmode", "DB_SSLMODE")
 
-	_ = config.BindEnv("mail.host", "MAIL_HOST")
-	_ = config.BindEnv("mail.port", "MAIL_PORT")
-	_ = config.BindEnv("mail.username", "MAIL_USERNAME")
-	_ = config.BindEnv("mail.password", "MAIL_PASSWORD")
-	_ = config.BindEnv("mail.from", "MAIL_FROM")
-
 	_ = config.BindEnv("firebase.credentials_file", "FIREBASE_CREDENTIALS_FILE")
 	_ = config.BindEnv("firebase.credentials_json", "FIREBASE_CREDENTIALS_JSON")
 	_ = config.BindEnv("firebase.project_id", "FIREBASE_PROJECT_ID")
